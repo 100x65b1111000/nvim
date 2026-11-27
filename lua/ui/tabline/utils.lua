@@ -17,7 +17,6 @@ local find_index = utils.find_index
 local fnamemodify = fn.fnamemodify
 local schedule = vim.schedule
 
-states.has_mini_icons = package.loaded["mini.icons"] -- Cache this check
 local nvim_get_current_tabpage = api.nvim_get_current_tabpage
 local nvim_list_tabpages = api.nvim_list_tabpages
 local isdirectory = fn.isdirectory
@@ -112,13 +111,11 @@ end
 
 local get_file_icon = function(bufnr)
 	local filetype = nvim_get_option_value("filetype", { buf = bufnr })
-	local icon, hl = "", ""
-	if not states.has_mini_icons then -- Use cached value
-		icon, hl = "", "TabLineFill"
-		return icon, hl
+	if not package.loaded["mini.icons"] then
+		return "", "TabLineFill"
 	end
 	if states.cache.fileicons[filetype] == nil then
-		icon, hl = MiniIcons.get("filetype", filetype)
+		local icon, hl = MiniIcons.get("filetype", filetype)
 		states.cache.fileicons[filetype] = { icon = icon, hl = hl }
 	end
 	return states.cache.fileicons[filetype].icon, states.cache.fileicons[filetype].hl
@@ -355,8 +352,10 @@ _G.tabline_close_button_callback = function(bufnr)
 		end
 	end
 	schedule(function()
-		vim.lsp.inlay_hint.enable(false, { bufnr = bufnr }) -- disable inlay hints prior deleting the buffer
-		nvim_buf_delete(bufnr, { force = force })
+		if api.nvim_buf_is_valid(bufnr) then
+			vim.lsp.inlay_hint.enable(false, { bufnr = bufnr }) -- disable inlay hints prior deleting the buffer
+			nvim_buf_delete(bufnr, { force = force })
+		end
 		states.buffers_list = get_tabline_buffers_list(nvim_list_bufs())
 		states.buffers_spec = get_buffers_with_specs(states.buffers_list)
 		local bufs = states.buffers_list
@@ -369,7 +368,7 @@ end
 ---@param bufnr integer The buffer number.
 ---@return string The formatted buffer string.
 local function generate_buffer_string(bufnr)
-	local buf_spec = get_buffer_info(bufnr)
+	local buf_spec = states.buffers_spec[bufnr] or get_buffer_info(bufnr)
 	if not buf_spec then
 		return ""
 	end
@@ -390,24 +389,28 @@ local function generate_buffer_string(bufnr)
 	return buf_string
 end
 
+local function render_tabline_string()
+	local parts = {}
+	for _, bufnr in ipairs(states.visible_buffers) do
+		parts[#parts + 1] = generate_buffer_string(bufnr)
+	end
+
+	states.cache.tabline_string = string.format(
+		"%s%s%s%s%s",
+		states.left_overflow_str,
+		table.concat(parts),
+		states.right_overflow_str,
+		"%#TabLineFill#%=",
+		states.tabpages_str
+	)
+	vim.cmd.redrawtabline()
+end
+
 ---Updates the global tabline buffer string.
 local function update_tabline_buffer_string()
 	states.tabline_update_buffer_string_timer = timer_fn(states.tabline_update_buffer_string_timer, 50, function()
 		states.timer_count = states.timer_count + 1
-		local tabline_content = ""
-		for _, bufnr in ipairs(states.visible_buffers) do
-			tabline_content = string.format("%s%s", tabline_content, generate_buffer_string(bufnr))
-		end
-
-		states.cache.tabline_string = string.format(
-			"%s%s%s%s%s",
-			states.left_overflow_str,
-			tabline_content,
-			states.right_overflow_str,
-			"%#TabLineFill#%=",
-			states.tabpages_str
-		)
-		vim.cmd([[redrawtabline]])
+		render_tabline_string()
 	end)
 end
 
@@ -517,7 +520,7 @@ end
 _G.tabline_click_tabpage_callback = function(tabnr, n_clicks, type)
 	if type == "r" then
 		if #(vim.api.nvim_list_tabpages()) <= 1 then
-			vim.notify("Cannot close the last tabpage !!", "error", { title = "Invalid Tabpage Action" })
+			vim.notify("Cannot close the last tabpage !!", vim.log.levels.ERROR, { title = "Invalid Tabpage Action" })
 			return
 		end
 		vim.cmd(string.format("tabclose %d", tabnr))
@@ -551,41 +554,35 @@ M.reset_jump_chars = function()
 	for bufnr, spec in pairs(states.buffers_spec) do
 		spec.close_btn = get_close_button(bufnr)
 	end
-	M.update_tabline_buffer_string()
+	render_tabline_string()
 end
 
 M.toggle_jump_chars = function()
-	-- if tbline_state.jump_mode_enabled then
-	-- Clear previous jump chars
 	states.jump_char_map = {}
-
 	states.jump_mode_enabled = true
-	-- Assign jump chars to visible buffers for jump mode
+	local current_buf = nvim_get_current_buf()
 	for i, buf in ipairs(states.visible_buffers) do
-		if buf == nvim_get_current_buf() then
-			goto continue
-		end
-		local jump_char = string.sub(states.active_config.jump_chars, i, i)
-		if jump_char ~= "" then
+		if buf ~= current_buf then
+			local jump_char = string.sub(states.active_config.jump_chars, i, i)
+			if jump_char == "" then
+				break
+			end
 			states.jump_char_map[jump_char] = buf
 			if states.buffers_spec[buf] then
 				states.buffers_spec[buf].close_btn = string.format("%%#TabLineJumpChar#%s%s%s", " ", jump_char, " %*")
 			end
-		else
-			break
 		end
-		::continue::
 	end
 
-	M.update_tabline_buffer_string()
+	render_tabline_string()
 end
 
 M.jump_mode = function()
-	M.toggle_jump_chars()
-
-	if #states.visible_buffers == 1 then
+	if #states.visible_buffers <= 1 then
 		return
 	end
+
+	M.toggle_jump_chars()
 
 	local char = vim.fn.getcharstr()
 	local bufnr = states.jump_char_map[char]

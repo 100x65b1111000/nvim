@@ -18,28 +18,29 @@ local diagnostic_hls = {
 d_config({
 	signs = {
 		text = diagnostic_signs,
-		severity = { max = 1, min = 4 },
+		severity = { max = severity.ERROR, min = severity.HINT },
 		numhl = diagnostic_hls,
 	},
 	underline = {
 		severity = { max = severity.ERROR, min = severity.HINT },
 	},
 	virtual_text = {
-		severity = { max = 1, min = 4 },
+		severity = { max = severity.ERROR, min = severity.HINT },
 		prefix = "󰹞",
 		format = function(diagnostic)
-			return tostring(diagnostic.code)
+			return diagnostic.code and tostring(diagnostic.code) or ""
 		end,
 		source = "if_many",
 	},
 	virtual_lines = {
 		current_line = true,
 		format = function(diagnostic)
+			local code = diagnostic.code and string.format(" [%s]", diagnostic.code) or ""
 			return string.format(
-				"%s %s [%s]",
+				"%s %s%s",
 				diagnostic_signs[diagnostic.severity] or "",
 				diagnostic.message,
-				diagnostic.code or ""
+				code
 			)
 		end,
 	},

@@ -3,7 +3,7 @@ local P = {
 	cond = true,
 	event = { "InsertEnter" },
 	build = function()
-		require("blink.cmp").build():wait(60000)
+		require("blink.cmp").build():pwait(60000)
 	end,
 }
 
@@ -20,7 +20,8 @@ P.config = function()
 	local luasnip = require("luasnip")
 	cmp.setup({
 		enabled = function()
-			return vim.tbl_contains({ "nofile", "prompt" }, vim.bo.buftype) == false
+			local bt = vim.bo.buftype
+			return bt ~= "nofile" and bt ~= "prompt"
 		end,
 		keymap = {
 			preset = "none",
@@ -380,7 +381,7 @@ P.config = function()
 						trailing_slash = true,
 						label_trailing_slash = true,
 						get_cwd = function(ctx)
-							return vim.fn.expand(("#%d:p:h").format(ctx.bufnr))
+							return vim.fn.expand(("#%d:p:h"):format(ctx.bufnr))
 						end,
 						-- show_show_hidden_files_by_default = true,
 					},

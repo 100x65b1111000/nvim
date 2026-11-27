@@ -26,35 +26,77 @@ imap("[]", "[]<left>", { desc = "Enter into square brackets" })
 imap('""', '""<left>', { desc = "Enter into double quotes" })
 imap("''", "''<left>", { desc = "Enter into single quotes" })
 imap("``", "``<left>", { desc = "Enter into backticks" })
-map({ "n", "v" }, "<leader>bd", ":bdelete<CR>", { desc = "Delete buffer" })
-map({ "n", "v" }, "<leader>bb", ":b#<CR>", { desc = "Switch with previous buffer" })
-map({ "n", "v" }, "<leader>bp", ":buffers<CR>", { desc = "List buffers" })
+map({ "n", "v" }, "<leader>bd", "<cmd>bdelete<CR>", { desc = "Delete buffer" })
+map({ "n", "v" }, "<leader>bb", "<cmd>b#<CR>", { desc = "Switch with previous buffer" })
+map({ "n", "v" }, "<leader>bp", "<cmd>buffers<CR>", { desc = "List buffers" })
 
 -- wincmds
-map({ "n", "v" }, "<leader>wh", ":wincmd h<CR>", { desc = "Focus window (left)" })
-map({ "n", "v" }, "<leader>wj", ":wincmd j<CR>", { desc = "Focus window (down)" })
-map({ "n", "v" }, "<leader>wk", ":wincmd k<CR>", { desc = "Focus window (up)" })
-map({ "n", "v" }, "<leader>wl", ":wincmd l<CR>", { desc = "Focus window (right)" })
-map({ "n", "v" }, "<leader>wo", ":wincmd o<CR>", { desc = "Close all other windows" })
-map({ "n", "v" }, "<leader>ws", ":wincmd s<CR>", { desc = "Split window(horizontally)" })
-map({ "n", "v" }, "<leader>wv", ":wincmd v<CR>", { desc = "Split window(vertically)" })
-map({ "n", "v" }, "<leader>wq", ":wincmd q<CR>", { desc = "Quit window" })
-map({ "n", "v" }, "<leader>wT", ":wincmd T<CR>", { desc = "Break out to a new tab" })
-map({ "n", "v" }, "<leader>ww", ":wincmd w<CR>", { desc = "Switch windows" })
-map({ "n", "v" }, "<leader>wx", ":wincmd x<CR>", { desc = "Swap window with next" })
-map({ "n", "v" }, "<leader>w+", ":wincmd +<CR>", { desc = "Increase height" })
-map({ "n", "v" }, "<leader>w-", ":wincmd -<CR>", { desc = "Decrease height" })
-map({ "n", "v" }, "<leader>w_", ":wincmd _<CR>", { desc = "Max height" })
-map({ "n", "v" }, "<leader>w>", ":wincmd ><CR>", { desc = "Increase width" })
-map({ "n", "v" }, "<leader>w<", ":wincmd <<CR>", { desc = "Decrease width" })
-map({ "n", "v" }, "<leader>w|", ":wincmd |<CR>", { desc = "Max width" })
-map({ "n", "v" }, "<leader>w=", ":wincmd =<CR>", { desc = "Equal height and width" })
+local wincmds = {
+	{ "<leader>wh", "h", "Focus window (left)" },
+	{ "<leader>wj", "j", "Focus window (down)" },
+	{ "<leader>wk", "k", "Focus window (up)" },
+	{ "<leader>wl", "l", "Focus window (right)" },
+	{ "<leader>wo", "o", "Close all other windows" },
+	{ "<leader>ws", "s", "Split window(horizontally)" },
+	{ "<leader>wv", "v", "Split window(vertically)" },
+	{ "<leader>wq", "q", "Quit window" },
+	{ "<leader>wT", "T", "Break out to a new tab" },
+	{ "<leader>ww", "w", "Switch windows" },
+	{ "<leader>wx", "x", "Swap window with next" },
+	{ "<leader>w+", "+", "Increase height" },
+	{ "<leader>w-", "-", "Decrease height" },
+	{ "<leader>w_", "_", "Max height" },
+	{ "<leader>w>", ">", "Increase width" },
+	{ "<leader>w<", "<", "Decrease width" },
+	{ "<leader>w|", "|", "Max width" },
+	{ "<leader>w=", "=", "Equal height and width" },
+}
+for _, item in ipairs(wincmds) do
+	map({ "n", "v" }, item[1], "<cmd>wincmd " .. item[2] .. "<CR>", { desc = item[3] })
+end
 
 nmap("<leader>hv", ":vert help ", { desc = "Open help (vertical split)" })
 nmap("<leader>hh", ":help ", { desc = "Open help (horizontal split)" })
-nmap("<c-s-R>", ":restart<CR>", { desc = "Restart Neovim" })
-nmap("<c-j>", ":m .+1<CR>==")
-nmap("<c-k>", ":m .-2<CR>==")
+
+local function open_terminal(cmd)
+	local name = vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) or ""
+	local dir = name ~= "" and (vim.fn.isdirectory(name) == 1 and name or vim.fn.fnamemodify(name, ":p:h")) or ""
+	if dir == "" or vim.fn.isdirectory(dir) == 0 then
+		dir = vim.fn.getcwd()
+	end
+	if cmd then
+		vim.cmd(cmd)
+	else
+		local width = math.floor(vim.o.columns * 0.4)
+		local height = math.floor(vim.o.lines * 0.4)
+		local buf = vim.api.nvim_create_buf(false, true)
+		vim.api.nvim_open_win(buf, true, {
+			relative = "editor",
+			width = width,
+			height = height,
+			col = math.floor((vim.o.columns - width) / 2),
+			row = math.floor((vim.o.lines - height) / 2),
+			style = "minimal",
+			border = "single",
+		})
+	end
+	vim.fn.jobstart(vim.o.shell, { term = true, cwd = dir })
+	vim.cmd.startinsert()
+end
+
+nmap("<leader>th", function()
+	open_terminal("belowright new")
+end, { desc = "Open terminal (horizontal split)" })
+nmap("<leader>tv", function()
+	open_terminal("belowright vnew")
+end, { desc = "Open terminal (vertical split)" })
+nmap("<leader>tf", function()
+	open_terminal()
+end, { desc = "Open terminal (float)" })
+map("t", "<Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
+nmap("<c-s-R>", "<cmd>restart<CR>", { desc = "Restart Neovim" })
+nmap("<c-j>", "<cmd>m .+1<CR>==")
+nmap("<c-k>", "<cmd>m .-2<CR>==")
 vmap("<c-j>", ":m '>+1<CR>gv=gv")
 vmap("<c-k>", ":m '<-2<CR>gv=gv")
 vmap(";", ":")

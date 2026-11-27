@@ -35,6 +35,7 @@ P.config = function()
 				{ "<leader>c", group = "code" },
 				{ "<leader>f", group = "file/find" },
 				{ "<leader>l", group = "lsp" },
+				{ "<leader>t", group = "terminal" },
 				{ "<leader>w", group = "window" },
                 { '<leader>b', group = 'buffer' },
 				{ "`", group = "registers" },

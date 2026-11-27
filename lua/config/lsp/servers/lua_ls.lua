@@ -1,7 +1,7 @@
----@type vim.lsp.Client
-vim.lsp.config("lua_ls",{
+---@type vim.lsp.Config
+vim.lsp.config("lua_ls", {
 	cmd = {
-		"lua-language-server"
+		"lua-language-server",
 	},
 	filetypes = { "lua" },
 	settings = {
@@ -12,17 +12,11 @@ vim.lsp.config("lua_ls",{
 			workspace = {
 				checkThirdParty = false,
 				library = {
-					vim.fn.expand "$VIMRUNTIME/lua",
-					vim.fn.expand "$VIMRUNTIME/lua/vim/lsp",
-					vim.fn.expand "$VIMRUNTIME/lua/vim/treesitter",
-					vim.fn.expand "$VIMRUNTIME/lua/vim/provider",
-					vim.fn.expand "$VIMRUNTIME/lua/vim/filetype",
-					vim.fn.expand "$VIMRUNTIME/lua/vim/func",
-					vim.fn.expand "$VIMRUNTIME/lua/vim/deprecated",
-					vim.fn.expand "$VIMRUNTIME/lua/vim/health",
+					vim.env.VIMRUNTIME .. "/lua",
 					vim.fn.stdpath("data") .. "/lazy/lazy.nvim/lua/lazy",
-					"${3rd}/luv/library"
-				}
+					"${3rd}/luv/library",
+					"/usr/share/hypr/stubs/hl.meta.lua",
+				},
 			},
 			completion = {
 				autoRequire = true,
@@ -30,7 +24,7 @@ vim.lsp.config("lua_ls",{
 				displayContext = 5,
 				enable = true,
 				keywordSnippet = "Both",
-				portfix = ".",
+				postfix = ".",
 				showWord = "Enable",
 			},
 			diagnostics = {

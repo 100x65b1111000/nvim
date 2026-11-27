@@ -13,7 +13,7 @@ vim.api.nvim_create_autocmd(
 				update_tabline_buffer_info()
 				update_tabline_buffer_string()
 				vim.schedule(function()
-					vim.cmd([[redrawtabline]])
+					vim.cmd.redrawtabline()
 				end)
 			end
 		end,
@@ -32,7 +32,7 @@ vim.api.nvim_create_autocmd({ "UIEnter", "TabEnter", "TabClosed", "TabNew" }, {
 		update_tabline_buffer_info()
 		update_tabline_buffer_string()
 		vim.schedule(function()
-			vim.cmd([[redrawtabline]])
+			vim.cmd.redrawtabline()
 		end)
 	end,
 })

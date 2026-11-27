@@ -56,7 +56,8 @@ P.keys = {
 }
 
 P.config = function()
-	require("mini.files").setup({
+	local MiniFiles = require("mini.files")
+	MiniFiles.setup({
 		mappings = {
 			close = "q",
 			go_in = "L",
@@ -96,13 +97,6 @@ P.config = function()
 		},
 	})
 
-	vim.keymap.set(
-		"n",
-		"<leader>e",
-		":lua ToggleMiniFiles()<CR>",
-		{ desc = "Mini files explorer", noremap = true, silent = true }
-	)
-
 	-- toggle dotfiles(from mini.files wiki)
 	local show_dotfiles = true
 
@@ -119,14 +113,6 @@ P.config = function()
 		local new_filter = show_dotfiles and filter_show or filter_hide
 		MiniFiles.refresh({ content = { filter = new_filter } })
 	end
-
-	vim.api.nvim_create_autocmd("User", {
-		pattern = "MiniFilesBufferCreate",
-		callback = function(args)
-			local buf_id = args.data.buf_id
-			vim.keymap.set("n", "g.", toggle_dotfiles, { desc = "Toggle hidden files", buffer = buf_id })
-		end,
-	})
 
 	-- Set focused directory as current working directory
 	local set_cwd = function()
@@ -148,16 +134,20 @@ P.config = function()
 
 	-- Open path with system default handler (useful for non-text files)
 	local ui_open = function()
-		vim.ui.open(MiniFiles.get_fs_entry().path)
+		local entry = MiniFiles.get_fs_entry()
+		if entry and entry.path then
+			vim.ui.open(entry.path)
+		end
 	end
 
 	vim.api.nvim_create_autocmd("User", {
 		pattern = "MiniFilesBufferCreate",
 		callback = function(args)
-			local b = args.data.buf_id
-			vim.keymap.set("n", "g/", set_cwd, { buffer = b, desc = "Set cwd" })
-			vim.keymap.set("n", "go", ui_open, { buffer = b, desc = "OS open" })
-			vim.keymap.set("n", "gy", yank_path, { buffer = b, desc = "Yank path" })
+			local buf = args.data.buf_id
+			vim.keymap.set("n", "g.", toggle_dotfiles, { buf = buf, desc = "Toggle hidden files" })
+			vim.keymap.set("n", "g/", set_cwd, { buf = buf, desc = "Set cwd" })
+			vim.keymap.set("n", "go", ui_open, { buf = buf, desc = "OS open" })
+			vim.keymap.set("n", "gy", yank_path, { buf = buf, desc = "Yank path" })
 		end,
 	})
 

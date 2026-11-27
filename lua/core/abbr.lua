@@ -1,13 +1,15 @@
-vim.cmd("cnoreabbrev q1  q!")
-vim.cmd("cnoreabbrev Q1  q!")
-vim.cmd("cnoreabbrev Qa1 qa!")
-vim.cmd("cnoreabbrev Qa qa")
-vim.cmd("cnoreabbrev W  w")
-vim.cmd("cnoreabbrev Wq wq")
-vim.cmd("cnoreabbrev WQ wq")
-vim.cmd("cnoreabbrev Set set")
-vim.cmd("cnoreabbrev SEt set")
-vim.cmd("cnoreabbrev SET set")
+local cmds = {
+	"cnoreabbrev q1 q!",
+	"cnoreabbrev Q1 q!",
+	"cnoreabbrev Qa1 qa!",
+	"cnoreabbrev Qa qa",
+	"cnoreabbrev W w",
+	"cnoreabbrev Wq wq",
+	"cnoreabbrev WQ wq",
+	"cnoreabbrev Set set",
+	"cnoreabbrev SEt set",
+	"cnoreabbrev SET set",
+}
 local i_abbreviations = {
 	["teh"] = "the",
 	["thier"] = "their",
@@ -146,5 +148,6 @@ local i_abbreviations = {
 }
 
 for typo, correction in pairs(i_abbreviations) do
-	vim.cmd(":" .. "ab " .. typo .. " " .. correction) -- Execute the abbreviation command
+	cmds[#cmds + 1] = "ab " .. typo .. " " .. correction
 end
+vim.cmd(table.concat(cmds, "\n"))

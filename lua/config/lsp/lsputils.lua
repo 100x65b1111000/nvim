@@ -11,30 +11,34 @@ local function lsp_restart(client)
 	end)
 end
 
-local setup_document_highlight = function(client)
-	local group_dh = vim.api.nvim_create_augroup("document_highlight", { clear = true })
+local group_dh = vim.api.nvim_create_augroup("document_highlight", { clear = true })
+
+---@param client vim.lsp.Client
+---@param bufnr integer
+local setup_document_highlight = function(client, bufnr)
+	vim.api.nvim_clear_autocmds({ group = group_dh, buf = bufnr })
 	vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 		group = group_dh,
+		buf = bufnr,
 		callback = function()
 			if
 				client:supports_method("textDocument/documentHighlight")
-				and vim.fn.mode() == "n"
-				and vim.bo.buftype == ""
+				and vim.api.nvim_get_mode().mode == "n"
+				and vim.bo[bufnr].buftype == ""
 			then
 				vim.lsp.buf.document_highlight()
 			end
 		end,
-		buffer = vim.api.nvim_get_current_buf(),
 	})
 
 	vim.api.nvim_create_autocmd({ "CursorMoved", "InsertEnter" }, {
 		group = group_dh,
+		buf = bufnr,
 		callback = function()
 			if client:supports_method("textDocument/documentHighlight") then
 				vim.lsp.buf.clear_references()
 			end
 		end,
-		buffer = vim.api.nvim_get_current_buf(),
 	})
 end
 
@@ -42,24 +46,18 @@ end
 ---@param fallback boolean|string|nil
 ---@param path string|nil
 local find_root = function(root_patterns, fallback, path)
-	local start = path or vim.fn.expand("%:p") or vim.uv.cwd()
+	local start = path or vim.api.nvim_buf_get_name(0)
+	if start == "" then
+		start = vim.uv.cwd()
+	end
 
-	local matches = vim.fs.find(root_patterns or ".git", {
-		path = start,
-		upward = true,
-		stop = vim.env.HOME,
-	})
-
-	if #matches > 0 then
-		local root = matches[1]
-		if vim.fn.isdirectory(root) then
-			root = root:match("(.*)/[^/]*$")
-		end
-		return vim.fn.fnamemodify(root, ":p:h")
+	local root = vim.fs.root(start, root_patterns or { ".git" })
+	if root then
+		return root
 	end
 
 	if fallback then
-		return vim.fn.fnamemodify(start, ":p:h")
+		return vim.fs.dirname(start)
 	end
 
 	return vim.uv.cwd()
@@ -120,103 +118,66 @@ end
 
 ---@param client vim.lsp.Client
 ---@param bufnr integer
----@param fun function?
 local on_attach = function(client, bufnr)
-	if client.server_capabilities.inlayHintProvider then
-		vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled(), { bufnr = bufnr })
+	if client:supports_method("textDocument/inlayHint") then
+		vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
 	end
 
-	vim.keymap.set(
-		"n",
-		"<leader>ld",
-		":lua vim.lsp.buf.definition({ reuse_win = true })<CR>",
-		{ desc = "Jump to definition", buffer = bufnr }
-	)
-	vim.keymap.set(
-		"n",
-		"<leader>lD",
-		":lua vim.lsp.buf.type_definition({ reuse_win = true })<CR>",
-		{ desc = "Jump to type definition", buffer = bufnr }
-	)
-	vim.keymap.set("n", "<leader>lh", function()
-		vim.lsp.buf.hover(vim.tbl_extend("force", { border = borders.padded }, float_win_opts))
-	end, { desc = "Show hover information", buffer = bufnr })
-	vim.keymap.set(
-		"n",
-		"<leader>lc",
-		":lua vim.lsp.buf.code_action()<CR>",
-		{ desc = "Show code actions", buffer = bufnr }
-	)
-	vim.keymap.set({ "n", "v" }, "<leader>lF", function()
-		require("conform").format({ async = false, lsp_fallback = true, timeout_ms = 500 })
-	end, { desc = "Format the code", buffer = bufnr })
-	vim.keymap.set(
-		"n",
-		"<leader>lI",
-		":lua vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())<CR>",
-		{ desc = "Toggle lsp inlay hints", buffer = bufnr }
-	)
-	vim.keymap.set(
-		"n",
-		"<leader>li",
-		":lua vim.lsp.buf.implementation()<CR>",
-		{ desc = "Show implementations of the current word", buffer = bufnr }
-	)
-	vim.keymap.set(
-		"n",
-		"<leader>lr",
-		":lua vim.lsp.buf.rename()<CR>",
-		{ desc = "Rename all the instances of the symbol in the current buffer", buffer = bufnr }
-	)
-	vim.keymap.set("n", "<leader>lR", function()
-		lsp_restart(client)
-	end, { desc = "Restart the LSP server", buffer = bufnr })
-	vim.keymap.set(
-		"n",
-		"<leader>ls",
-		":lua vim.lsp.buf.signature_help()<CR>",
-		{ desc = "Open Signature Help", buffer = bufnr }
-	)
-	vim.keymap.set(
-		"n",
-		"<leader>ll",
-		":lua vim.lsp.buf.declaration()<CR>",
-		{ desc = "Jump to declaration", buffer = bufnr }
-	)
-	vim.keymap.set("n", "<leader>lf", function()
-		vim.diagnostic.open_float()
-	end, { desc = "Show float diagnostics" })
+	local function map(mode, lhs, rhs, desc)
+		vim.keymap.set(mode, lhs, rhs, { desc = desc, buf = bufnr })
+	end
 
-	if client.server_capabilities.documentHighlightProvider then
-		setup_document_highlight(client)
+	map("n", "<leader>ld", vim.lsp.buf.definition, "Jump to definition")
+	map("n", "<leader>lD", vim.lsp.buf.type_definition, "Jump to type definition")
+	map("n", "<leader>lh", function()
+		vim.lsp.buf.hover(vim.tbl_extend("force", { border = borders.padded }, float_win_opts))
+	end, "Show hover information")
+	map("n", "<leader>lc", vim.lsp.buf.code_action, "Show code actions")
+	map({ "n", "v" }, "<leader>lF", function()
+		require("conform").format({ async = false, lsp_format = "fallback", timeout_ms = 500 })
+	end, "Format the code")
+	map("n", "<leader>lI", function()
+		vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr }), { bufnr = bufnr })
+	end, "Toggle lsp inlay hints")
+	map("n", "<leader>li", vim.lsp.buf.implementation, "Show implementations of the current word")
+	map("n", "<leader>lr", vim.lsp.buf.rename, "Rename all the instances of the symbol in the current buffer")
+	map("n", "<leader>lR", function()
+		lsp_restart(client)
+	end, "Restart the LSP server")
+	map("n", "<leader>ls", vim.lsp.buf.signature_help, "Open Signature Help")
+	map("n", "<leader>ll", vim.lsp.buf.declaration, "Jump to declaration")
+	map("n", "<leader>lf", function()
+		vim.diagnostic.open_float()
+	end, "Show float diagnostics")
+
+	if client:supports_method("textDocument/documentHighlight") then
+		setup_document_highlight(client, bufnr)
 	end
 end
 
 local load_lsp_configs = function(dir)
-	vim.env.PATH = vim.env.PATH .. ":" .. vim.fn.stdpath("data") .. "/mason/bin"
+	local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+	if not vim.env.PATH:find(mason_bin, 1, true) then
+		vim.env.PATH = vim.env.PATH .. ":" .. mason_bin
+	end
 
 	local path = vim.fn.stdpath("config") .. "/lua/" .. dir
 
-	-- Check if directory exists
 	if vim.fn.isdirectory(path) == 0 then
 		vim.notify("LSP configs directory not found: " .. path, vim.log.levels.WARN)
 		return
 	end
 
-	local ok, files = pcall(vim.fn.readdir, path)
-	if not ok then
-		vim.notify("Failed to read LSP configs directory: " .. path, vim.log.levels.ERROR)
-		return
-	end
-
 	local failed_configs = {}
 
-	for _, serverconf in ipairs(files) do
-		serverconf = serverconf:gsub("%.lua$", "")
-		local ok, err = pcall(require, "config.lsp.servers." .. serverconf)
-		if not ok then
-			table.insert(failed_configs, serverconf)
-			vim.notify("Failed to load LSP config " .. serverconf .. ": " .. err, vim.log.levels.ERROR)
+	for name, entry_type in vim.fs.dir(path) do
+		if entry_type == "file" and name:sub(-4) == ".lua" then
+			local serverconf = name:sub(1, -5)
+			local ok, err = pcall(require, "config.lsp.servers." .. serverconf)
+			if not ok then
+				table.insert(failed_configs, serverconf)
+				vim.notify("Failed to load LSP config " .. serverconf .. ": " .. err, vim.log.levels.ERROR)
+			end
 		end
 	end
 	if #failed_configs > 0 then
@@ -229,19 +190,14 @@ M.on_attach = on_attach
 M.find_root = find_root
 M.load_lsp_configs = load_lsp_configs
 
----@type vim.lsp.Client
----@diagnostic disable-next-line: missing-fields
+---@type vim.lsp.Config
 M.default_server_config = {
-	on_attach = function(client, bufnr)
-		on_attach(client, bufnr)
-	end,
+	on_attach = on_attach,
 	capabilities = make_lsp_capabilities(),
 	root_markers = { ".git" },
 	on_error = function(code, err)
-		vim.notify("[LSP Error " .. code .. "]: " .. err, "error")
+		vim.notify("[LSP Error " .. tostring(code) .. "]: " .. tostring(err), vim.log.levels.ERROR)
 	end,
-	-- handlers = {
-	-- },
 }
 
 return M

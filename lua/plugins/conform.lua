@@ -29,13 +29,9 @@ end
 P.init = function()
 	-- vim.o.formatexpt = "v:lua.require'conform'.formatexpr()"
 	vim.api.nvim_create_user_command("FormatToggle", function()
-		if vim.g.autoformat_enabled then
-			vim.g.autoformat_enabled = false
-			vim.notify("Autoformat Disabled", vim.log.levels.INFO, { title = "Conform" })
-		else
-			vim.g.autoformat_enabled = true
-			vim.notify("Autoformat Enabled", vim.log.levels.INFO, { title = "Conform" })
-		end
+		vim.g.autoformat_enabled = not vim.g.autoformat_enabled
+		local status = vim.g.autoformat_enabled and "Enabled" or "Disabled"
+		vim.notify("Autoformat " .. status, vim.log.levels.INFO, { title = "Conform" })
 	end, { desc = "Toggle Autoformat" })
 end
 

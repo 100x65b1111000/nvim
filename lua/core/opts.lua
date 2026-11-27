@@ -50,7 +50,7 @@ o.foldopen = "hor,insert,percent,search,undo"
 o.foldminlines = 2
 o.foldmethod = "manual"
 o.formatexpr = "v:lua.require'conform'.formatexpr()"
-
+vim.opt.sessionoptions:remove("blank")
 o.undodir = vim.fn.stdpath("cache") .. "/undo"
 
 api.nvim_create_augroup("AutoSave", {
@@ -60,51 +60,70 @@ api.nvim_create_augroup("AutoSave", {
 api.nvim_create_autocmd({ "FocusLost", "InsertLeave" }, {
 	group = "AutoSave",
 	desc = "AutoSave file",
-	callback = function()
-		if vim.bo.modified and vim.bo.modifiable and not vim.bo.readonly and vim.bo.buftype == "" then
+	callback = function(args)
+		local buf = args.buf
+		local bo = vim.bo[buf]
+		if bo.modified and bo.modifiable and not bo.readonly and bo.buftype == "" and api.nvim_buf_get_name(buf) ~= "" then
 			vim.schedule(function()
-				vim.cmd("w")
+				if api.nvim_buf_is_valid(buf) and vim.bo[buf].modified then
+					api.nvim_buf_call(buf, function()
+						vim.cmd("silent! write")
+					end)
+				end
 			end)
 		end
 	end,
 })
 
 api.nvim_create_autocmd("TextYankPost", {
+	desc = "Highlight yanked text",
 	callback = function()
-		vim.highlight.on_yank({ higroup = "IncSearch", timeout = 250 })
+		vim.hl.hl_op({ higroup = "IncSearch", timeout = 250 })
 	end,
 })
 
 local function fold_virt_text(result, s, lnum, coloff)
-	if not coloff then
-		coloff = 0
+	if not s or s == "" then
+		return
 	end
-	local text = ""
-	local hl
-	for i = 1, #s do
-		local char = s:sub(i, i)
-		-- no parser installed for this filetype until treesitter is set up
-		local ok, hls = pcall(vim.treesitter.get_captures_at_pos, 0, lnum, coloff + i - 1)
-		local _hl = ok and hls[#hls] or nil
-		if _hl then
-			local new_hl = "@" .. _hl.capture
-			if new_hl ~= hl then
-				table.insert(result, { text, hl })
-				text = ""
-				hl = nil
+	coloff = coloff or 0
+	local ok, captures = pcall(vim.treesitter.get_captures, 0, lnum)
+	if not ok or #captures == 0 then
+		table.insert(result, { s, nil })
+		return
+	end
+
+	local len = #s
+	local line_hls = {}
+	for _, cap in ipairs(captures) do
+		local c_start = cap.row < lnum and 0 or cap.col
+		local c_end = cap.end_row > lnum and (coloff + len) or cap.end_col
+		local s_idx = math.max(1, c_start - coloff + 1)
+		local e_idx = math.min(len, c_end - coloff)
+		if s_idx <= e_idx then
+			local hl_name = "@" .. cap.capture
+			for idx = s_idx, e_idx do
+				line_hls[idx] = hl_name
 			end
-			text = text .. char
-			hl = new_hl
-		else
-			text = text .. char
 		end
 	end
-	table.insert(result, { text, hl })
+
+	local cur_hl = line_hls[1]
+	local run_start = 1
+	for idx = 2, len do
+		local next_hl = line_hls[idx]
+		if next_hl ~= cur_hl then
+			table.insert(result, { s:sub(run_start, idx - 1), cur_hl })
+			cur_hl = next_hl
+			run_start = idx
+		end
+	end
+	table.insert(result, { s:sub(run_start, len), cur_hl })
 end
 
 function _G.custom_foldtext()
-	local start = api.nvim_buf_get_lines(0, vim.v.foldstart - 1, vim.v.foldstart, false)[1]
-	local end_str = api.nvim_buf_get_lines(0, vim.v.foldend - 1, vim.v.foldend, false)[1]
+	local start = api.nvim_buf_get_lines(0, vim.v.foldstart - 1, vim.v.foldstart, false)[1] or ""
+	local end_str = api.nvim_buf_get_lines(0, vim.v.foldend - 1, vim.v.foldend, false)[1] or ""
 	local end_ = vim.trim(end_str)
 	local result = {}
 	fold_virt_text(result, start, vim.v.foldstart - 1)

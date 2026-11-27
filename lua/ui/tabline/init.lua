@@ -6,10 +6,10 @@ M.setup = function(opts)
 		local utils = require("ui.tabline.utils")
 		require("ui.tabline.autocmds")
 		utils.initialize_tabline(opts)
-		vim.api.nvim_set_option_value("tabline", [[%!v:lua.require('ui.tabline.utils').get_tabline()]], {})
+		vim.o.tabline = [[%!v:lua.require('ui.tabline.utils').get_tabline()]]
 		vim.g.ui_tabline_enabled = true
 	else
-		vim.api.nvim_set_option_value("tabline", "", {})
+		vim.o.tabline = ""
 		vim.g.ui_tabline_enabled = false
 	end
 end

@@ -125,7 +125,7 @@ M.statusline_filetype_info = function()
 	states.cache.filetype_icons[filetype_] = { icon = icon, icon_hl = icon_hl }
 	return {
 		string = filetype,
-		hl_group = "StatusLineFiletype",
+		hl_group = generate_highlight("Normal", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletype"),
 		icon = icon,
 		icon_hl = icon_hl,
 		show_right_sep = false,
@@ -282,7 +282,7 @@ M.statusline_root_dir = function()
 	if parent ~= "" then
 		return { hl_group = "StatusLine", string = parent, icon_hl = "StatusLineCwdIcon", icon = "  " }
 	end
-	return { hl_group = "StatusLine", string = vim.uv.cwd(), icon_hl = "StatusLineCwdIcon", icon = "  " }
+	return { hl_group = "StatusLine", string = fnamemodify(vim.uv.cwd() or "", ":~"), icon_hl = "StatusLineCwdIcon", icon = "  " }
 end
 
 --- Display the git branch for the current buffer ( if inside a git directory )
@@ -305,14 +305,17 @@ end
 --- Fetch lsp information about the current file
 M.fetch_lsp_info = function()
 	states.lsp_debounce_timer = timer_fn(states.lsp_debounce_timer, 200, function()
-		local clients = vim.lsp.get_clients({ bufnr = nvim_get_current_buf() }) or {}
+		local bufnr = nvim_get_current_buf()
+		local clients = vim.lsp.get_clients({ bufnr = bufnr })
 		local client_names = {}
 		for _, i in ipairs(clients) do
 			table.insert(client_names, i.name)
 		end
 		schedule(function()
-			nvim_buf_set_var(0, "statusline_lsp_clients", client_names)
-			cmd("redrawstatus")
+			if api.nvim_buf_is_valid(bufnr) then
+				nvim_buf_set_var(bufnr, "statusline_lsp_clients", client_names)
+			end
+			cmd.redrawstatus()
 		end)
 	end)
 end
@@ -390,8 +393,10 @@ M.fetch_diagnostics = function()
 		)
 
 		schedule(function()
-			nvim_buf_set_var(0, "statusline_diagnostic_info", string.format(" %s ", diagnostic_str))
-			cmd([[redrawstatus]])
+			if api.nvim_buf_is_valid(bufnr) then
+				nvim_buf_set_var(bufnr, "statusline_diagnostic_info", string.format(" %s ", diagnostic_str))
+			end
+			cmd.redrawstatus()
 		end)
 	end)
 end
@@ -492,7 +497,6 @@ local function generate_module_string(module_type)
 			if not status then
 				local err_msg = "Error in custom statusline function: " .. tostring(result)
 				vim.notify_once(err_msg, vim.log.levels.ERROR, { title = "Statusline Error" })
-				vim.notify(err_msg, vim.log.levels.ERROR, { title = "Statusline Error Details" })
 				module_info = { string = "ERROR", hl_group = "ErrorMsg" }
 			else
 				module_info = result
@@ -502,14 +506,12 @@ local function generate_module_string(module_type)
 			if not module_fn then
 				local err_msg = "Unknown statusline module: " .. tostring(module)
 				vim.notify_once(err_msg, vim.log.levels.ERROR, { title = "Statusline Error" })
-				vim.notify(err_msg, vim.log.levels.ERROR, { title = "Statusline Error Details" })
 				module_info = { string = "ERROR", hl_group = "ErrorMsg" }
 			else
 				local status, result = pcall(module_fn)
 				if not status then
 					local err_msg = "Error in statusline module '" .. tostring(module) .. "': " .. tostring(result)
 					vim.notify_once(err_msg, vim.log.levels.ERROR, { title = "Statusline Error" })
-					vim.notify(err_msg, vim.log.levels.ERROR, { title = "Statusline Error Details" })
 					module_info = { string = "ERROR", hl_group = "ErrorMsg" }
 				else
 					module_info = result

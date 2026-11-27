@@ -5,7 +5,7 @@ local states = require("ui.states")
 ---@param hl_name string The name of the highlight group.
 ---@return vim.api.keyset.get_hl_info The highlight information.
 M.get_highlight = function(hl_name)
-	local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = hl_name })
+	local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = hl_name, link = false })
 	if not ok or not hl then
 		return { fg = 0xFFFFFF, bg = 0x000000 } -- Default colors
 	end
@@ -15,7 +15,7 @@ end
 ---Finds the index of a value in a table.
 ---@param tbl integer[] The table to search.
 ---@param n integer The value to find.
----@return integer|nil The index of the value, or nil if not found.
+---@return integer The index of the value, or 1 if not found.
 M.find_index = function(tbl, n)
 	for i, v in ipairs(tbl) do
 		if v == n then
@@ -156,10 +156,13 @@ local function alter_hex(hex, brightness, saturation)
 		l = l + l * (brightness / 100)
 	end
 
-	if saturation and saturation > 0 then
-		s = saturation and s + (1 - s) * (saturation / 100) or s
-	else
-		s = saturation and s + s * (saturation / 100) or s
+	if saturation then
+		if saturation > 0 then
+			s = s + (1 - s) * (saturation / 100)
+		else
+			s = s + s * (saturation / 100)
+		end
+		s = math.max(0, math.min(1, s))
 	end
 
 	l = math.max(0, math.min(1, l)) -- Clamp lightness between 0 and 1.
@@ -235,9 +238,9 @@ M.generate_highlight = function(
 		or M.get_highlight(source_fg).fg
 	local source_hl_bg = (extra_opts and extra_opts.use_fg_for_bg and M.get_highlight(source_bg).fg)
 		or M.get_highlight(source_bg).bg
-	local fallback_hl = M.get_highlight("Normal") -- User Normal as default hlgroup if get_highlight return nil
-	local fg = "#" .. string.format("%06x", source_hl_fg or fallback_hl.fg)
-	local bg = "#" .. string.format("%06x", source_hl_bg or fallback_hl.bg)
+	local fallback_hl = M.get_highlight("Normal") -- Use Normal as default hlgroup if get_highlight returns nil
+	local fg = "#" .. string.format("%06x", source_hl_fg or fallback_hl.fg or 0xFFFFFF)
+	local bg = "#" .. string.format("%06x", source_hl_bg or fallback_hl.bg or 0x000000)
 
 	bg = M.alter_hex_color(bg, brightness_bg)
 	fg = M.alter_hex_color(fg, brightness_fg, math.floor(brightness_fg * 1.75))
@@ -256,7 +259,7 @@ end
 ---@param timeout integer
 ---@param callback function
 M.timer_fn = function(timer, timeout, callback)
-	if timer then
+	if timer and not timer:is_closing() then
 		timer:stop()
 		timer:close()
 	end
@@ -264,6 +267,10 @@ M.timer_fn = function(timer, timeout, callback)
 	timer = vim.uv.new_timer()
 	assert(timer)
 	timer:start(timeout, 0, function()
+		if not timer:is_closing() then
+			timer:stop()
+			timer:close()
+		end
 		vim.schedule(callback)
 	end)
 	return timer
