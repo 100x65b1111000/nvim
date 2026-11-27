@@ -32,8 +32,15 @@ vim.api.nvim_create_autocmd({ "BufEnter", "CmdlineLeave" }, {
 
 vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
 	group = statusline_fetchers,
-	callback = function()
-		require("ui.statusline.utils").fetch_lsp_info()
+	callback = function(ev)
+		require("ui.statusline.utils").fetch_lsp_info(ev.buf)
+	end,
+})
+
+vim.api.nvim_create_autocmd("LspProgress", {
+	group = statusline_fetchers,
+	callback = function(ev)
+		require("ui.statusline.utils").handle_lsp_progress(ev.data)
 	end,
 })
 

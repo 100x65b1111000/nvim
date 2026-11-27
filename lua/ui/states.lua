@@ -224,8 +224,11 @@ M.statusline_states.Modes = {
 	["t"] = { name = "  TERMINAL ", mode_name = "TerminalMode" },
 	["nt"] = { name = "  TERMINAL ", mode_name = "TerminalMode" },
 	["ntT"] = { name = "  TERMINAL ", mode_name = "TerminalMode" },
-}
+}   
 
 M.statusline_states.timer_count = 0
+M.statusline_states.lsp_progress = {}
+M.statusline_states.lsp_spinner_idx = 1
+M.statusline_states.lsp_spinner_timer = nil
 
 return M
