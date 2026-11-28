@@ -1,248 +1,195 @@
 # Neovim Config
-A clean, blazingly fast and heavily tweaked neovim setup focused on productivity and performance.
 
-> ⚡ **Startup time:** \~20ms
+A fast, minimal, and heavily customized Neovim configuration focused on performance and clean ergonomics.
+
+> ⚡ **Startup time:** ~20ms
 
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/3231a689-8020-4112-8402-c45dcc42c52e" />
 
-> [!note]
-> This neovim setup is heavily modified to my liking and my workflow. However, everything is pretty straightforward and clean, so you won't be having any trouble in tinkering with the setup to suit it to your needs.
-> The setup's being actively developed and functional. While I strive for stability, some areas might undergo rapid changes or refactoring as improvements are made.
-> If you encounter any problems or bugs, please raise an issue; I'll try to fix them as soon as possible. PR's are more than welcome!
+> [!NOTE]
+> Built around my daily workflow, with a modular Lua structure so individual parts (LSP servers, snippets, plugins, or the custom UI) are easy to tweak or extract.
 
+## Table of Contents
 
-## Table of contents
-*   [Screeshots](#screenshots)
-*   [Prerequisites](#prerequisites)
-*   [Install Instructions](#install-instructions)
-*   [Features & plugins](#features--plugins)
-*   [How to's](#how-tos)
-*   [Add an lsp configuration](#add-an-lsp-configuration-for-your-lsp-server)
-*   [Using the ui elements](#using-the-tablinestatuslinestatuscolumn-in-your-personal-config)
-*   [Adding custom modules to the statusline](#adding-custom-modules-to-the-statusline)
-*   [Keybindings](#keybindings)
-*   [Planned features](#planned-features)
-*   [Contributing](#contributing)
+* [Screenshots](#screenshots)
+* [Prerequisites](#prerequisites)
+* [Install](#install)
+* [Highlights & Plugins](#highlights--plugins)
+* [How-To Guides](#how-to-guides)
+  * [Add Snippets](#add-snippets)
+  * [Add an LSP Server](#add-an-lsp-server)
+  * [Use `lua/ui` in Your Config](#use-luaui-in-your-config)
+  * [Add Custom Statusline Modules](#add-custom-statusline-modules)
+* [Keybindings](#keybindings)
+* [Contributing](#contributing)
 
-# Screenshots
+## Screenshots
+
 <details>
-    <summary><h3>picker (click to expand)</h3></summary>
+    <summary><h3>Picker (click to expand)</h3></summary>
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/c7e422c9-84af-46fa-b925-604a2dd2a53b" />
 </details>
 <details>
-    <summary><h3>file explorer (click to expand)</h3></summary>
+    <summary><h3>File Explorer (click to expand)</h3></summary>
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/200577fd-fdbb-494d-a4c1-44bee36b1d07" />
 </details>
 <details>
-    <summary><h3>completions (click to expand)</h3></summary>
+    <summary><h3>Completions (click to expand)</h3></summary>
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4107f082-533a-4e47-876d-2f8c6967839f" />
 </details>
 <details>
-    <summary><h3>splits (click to expand)</h3></summary>
+    <summary><h3>Splits (click to expand)</h3></summary>
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/a800fcfb-c145-4f98-a2ad-138e2c44928c" />
 </details>
 <details>
-    <summary><h3>whichkey (click to expand)</h3></summary>
+    <summary><h3>Which-Key (click to expand)</h3></summary>
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/85565852-cff8-4ddf-9492-2e9d76467230" />
 </details>
 <details>
-    <summary><h3>diagnostics (click to expand)</h3></summary>
+    <summary><h3>Diagnostics (click to expand)</h3></summary>
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/00faa27d-6037-45fe-91dc-54b51c801051" />
 </details>
 <details>
-    <summary><h3>plugin manager (click to expand)</h3></summary>
+    <summary><h3>Plugin Manager (click to expand)</h3></summary>
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ecfd9674-0a62-4cf4-a03d-46455761981b" />
 </details>
 <details>
-    <summary><h3>mason (click to expand)</h3></summary>
+    <summary><h3>Mason (click to expand)</h3></summary>
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/7db2dfec-d207-4fbd-88d0-a12ab77c4bed" />
 </details>
 
-# Prerequisites
+## Prerequisites
 
-Before you begin, ensure you have the following installed:
+* **Neovim:** 0.11+ (built against 0.13-dev; required for `vim.lsp.config`, `:restart`, etc.).
+* **Git:** for cloning the repository and plugin management.
+* **Nerd Font:** required for icons in the custom UI (`VictorMono Nerd Font Propo` used here).
+* **C Compiler (`gcc` or `clang`):** for `nvim-treesitter` parsers and native builds.
+* **Ripgrep (`rg`):** fast grep backend.
 
-*   **Neovim(obviously):** i use the latest git version but any binaries with version 0.11+ should work just fine.
-*   **Git:** for cloning the repository.
-*   **A Nerd Font:** required for icons in the ui elements (statusline, tabline, etc.) to display correctly. the one used in the config is `victor mono nerd font propo`.
-*   **A C Compiler:** for `nvim-treesitter` and other plugins that might need to build components, typically `gcc` or `clang`.
+## Install
 
-# Install Instructions
-
-To get the setup up and running,
-Firstly backup your current neovim setup:
+Back up your existing Neovim config and data:
 
 ```bash
 mv ~/.config/nvim ~/.config/nvim.bak
 mv ~/.local/share/nvim ~/.local/share/nvim.bak
 ```
 
-Now, simply clone the repository into your `$xdg_config_home/nvim` directory (typically `~/.config/nvim`):
+Clone this repository:
 
 ```bash
-git clone https://gitlab.com/100x65b1111000/nvim.git ~/.config/nvim
+git clone https://github.com/100x65b1111000/nvim.git ~/.config/nvim
 ```
 
-Then, launch neovim:
+Launch Neovim and let `lazy.nvim` install all plugins:
+
 ```bash
 nvim
 ```
-On the first launch, `lazy.nvim` should automatically install all the plugins.
 
-# Features & Plugins
+## Highlights & Plugins
 
-Following are the main highlights of the configuration.
+### Custom UI (`lua/ui`)
 
-**Core functionality & ui:**
+* **Statusline (~0.25ms):** Shows mode, buffer status, git branch & diff stats, diagnostics, an animated LSP loading spinner with ready indicator, and width-aware priority trimming so narrow splits never clip essential info.
+  ![image](https://github.com/user-attachments/assets/4030f2b2-efea-44dc-bde8-60b319abece2)
+* **Tabline (~0.20ms):** Single-key **jump mode** (`<leader>bj`), overflow indicators, duplicate filename disambiguation (showing parent folder), and clickable buffer/tabpage controls.
+  ![image](https://github.com/user-attachments/assets/2d06e484-7659-4098-b6e5-7250a033a10d)
+* **Statuscolumn (~0.03ms):** Combines git signs, diagnostics, line numbers, and clickable fold indicators.
 
-*   **Custom ui elements (colorscheme-independent):**
-    *   **Statusline:** custom-built (\~0.25ms) with animated LSP progress spinner + ready check, search match counter, git diff/branch status, and width-aware priority trimming for narrow splits.
-        ![image](https://github.com/user-attachments/assets/4030f2b2-efea-44dc-bde8-60b319abece2)
-    *   **Tabline:** custom-built (\~0.20ms) with single-key **jump mode** (`<leader>bj`), overflow indicators, duplicate filename disambiguation, and clickable buffer/tabpage controls.
-        ![image](https://github.com/user-attachments/assets/2d06e484-7659-4098-b6e5-7250a033a10d)
-    *   **Statuscolumn:** custom-built (\~0.03ms) with git signs, diagnostics, and clickable fold indicators.
-    *   **Auto-theming & `:restart` support:** derives all UI highlights dynamically from any active colorscheme and refreshes automatically on `:colorscheme`, `background` changes, and `:restart` sessions.
+### Core & Plugins
 
-*   **Plugin management:** [lazy.nvim](https://github.com/folke/lazy.nvim) for efficient and easy plugin management.
-*   **Dashboard:** customized startup dashboard via [dashboard.nvim](https://github.com/nvimdev/dashboard.nvim).
-*   **Theme:** [kanagawa.nvim](https://github.com/rebelot/kanagawa.nvim) and [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) with tweaked colors for better visibility.
-*   **Keybinding hints:** [which-key](https://github.com/folke/which-key.nvim) to display available key bindings.
-*   **File explorer:** [mini.files](https://github.com/echasnovski/mini.files) for a minimalistic and fast file explorer.
+* **Plugin manager & Startup:** [lazy.nvim](https://github.com/folke/lazy.nvim), [dashboard.nvim](https://github.com/nvimdev/dashboard.nvim), [vim-startuptime](https://github.com/dstein64/vim-startuptime)
+* **Colorschemes:** [kanagawa.nvim](https://github.com/rebelot/kanagawa.nvim), [tokyonight.nvim](https://github.com/folke/tokyonight.nvim)
+* **Search & Navigation:** [fff.nvim](https://github.com/dmtrKovalenko/fff) (Rust-backed fuzzy finder & live/fuzzy grep), [mini.files](https://github.com/echasnovski/mini.files), [dropbar.nvim](https://github.com/bekaboo/dropbar.nvim), [which-key.nvim](https://github.com/folke/which-key.nvim)
+* **LSP, Completion & Formatting:** Native `vim.lsp.config` + [mason.nvim](https://github.com/williamboman/mason.nvim), [fidget.nvim](https://github.com/j-hui/fidget.nvim), [blink.cmp](https://github.com/saghen/blink.cmp), [LuaSnip](https://github.com/L3MON4D3/LuaSnip), [conform.nvim](https://github.com/stevearc/conform.nvim), [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter), [lazydev.nvim](https://github.com/folke/lazydev.nvim)
+* **Editing & Visuals:** [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim), [markview.nvim](https://github.com/oxy2dev/markview.nvim), [helpview.nvim](https://github.com/oxy2dev/helpview.nvim), [nvim-highlight-colors](https://github.com/brenoprata10/nvim-highlight-colors), [mini.pairs](https://github.com/echasnovski/mini.pairs), [mini.icons](https://github.com/echasnovski/mini.icons), [showkeys](https://github.com/nvzone/showkeys)
 
-**LSP, completion & formatting:**
+## How-To Guides
 
-*   **LSP:** native lsp setup via `vim.lsp.config` for language intelligence.
-*   **LSP UI:** [fidget.nvim](https://github.com/j-hui/fidget.nvim) for subtle LSP progress and notification updates.
-*   **Completion:** [blink.cmp](https://github.com/saghen/blink.cmp) for code completions.
-*   **Formatting:** [conform.nvim](https://github.com/stevearc/conform.nvim) for code formatting.
-*   **Treesitter:** [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) for advanced syntax highlighting and code analysis.
+### Add Snippets
 
-**git integration:**
+Snippets live in `./lua/snippets/`. Add a `<filetype>.lua` file there using LuaSnip syntax and it will be loaded automatically.
 
-*   **Git signs:** [git-signs.nvim](https://github.com/lewis6991/gitsigns.nvim) to show git changes in the sign column.
+### Add an LSP Server
 
-**Productivity & Utility tools:**
+Create a file under `./lua/config/lsp/servers/` (for example, `basedpyright.lua`):
 
-*   **Fuzzy finder & grep:** [fff.nvim](https://github.com/dmtrKovalenko/fff) for fast Rust-backed file finding, live grep, fuzzy grep, and under-cursor search.
-*   **Help viewer:** [helpview.nvim](https://github.com/oxy2dev/helpview.nvim) for an improved help viewing experience.
-*   **Markdown preview (enhanced):** [markview.nvim](https://github.com/oxy2dev/markview.nvim) for viewing marks and improved markdown navigation/preview.
-*   **Keypress display:** [showkeys.nvim](https://github.com/nvzone/showkeys) to display pressed keys (useful for demos/screencasts).
-*   **Navigation bar:** [dropbar.nvim](https://github.com/bekaboo/dropbar.nvim) for a context-aware treesitter powered navigation bar.
-*   **Startup time analysis:** [vim-startuptime](https://github.com/dstein64/vim-startuptime) for profiling neovim startup time.
-*   **Developer utilities for lua:** [lazydev](https://github.com/folke/lazydev.nvim) for assisting with lua development in neovim.
-*   **Color highlighter:** [highlight-colors.nvim](https://github.com/brenoprata10/nvim-highlight-colors) to highlight color codes in your files.
-
-# How to's
-
-## Add snippets for x language
-You’ll find snippets in `./lua/snippets`. If the snippets are missing for your x language, you’ll need to write it yourself (yeah, no auto-gen magic here). but doing so is fairly easy and straightorward.
-
-## Add an lsp configuration for your lsp server
-Here's a step-by-step guide (with an example setup to configure the `basedpyright` language-server) to add a new lsp server configuration:
-1.  Create a file inside the `./lua/config/lsp/servers/` directory, say `basedpyright.lua`.
-2.  Define the lsp configuration spec like this:
 ```lua
 vim.lsp.config("basedpyright", {
-    cmd = {
-        "basedpyright-langserver", -- command to start the language server
-        "--stdio", -- arguments
-    },
-    filetypes = { "python" }, -- filetypes to attach the lsp server to
-    settings = { -- extra options you might want to pass to the lsp server (consult the lsp server documentation)
+    cmd = { "basedpyright-langserver", "--stdio" },
+    filetypes = { "python" },
+    settings = {
         basedpyright = {
             analysis = {
-                loglevel = "error",
-                inlayhints = {
-                    generictypes = true,
-                },
-                uselibraryforcodetypes = true,
-                autoimportcompletions = true,
-                diagnosticmode = "workspace",
                 typecheckingmode = "standard",
+                autoimportcompletions = true,
             },
-            python = {},
         },
     },
 })
 
-vim.lsp.enable("basedpyright") -- enable the language server
+vim.lsp.enable("basedpyright")
 ```
-3.  Save the file.
-4.  And that's it. the setup will automatically define and add necessary `capabilities` and `on_attach` options to your configuration and include it. the `capabilities` generally refer to what features the lsp client (neovim) supports, and `on_attach` is a function that runs when the lsp server attaches to a buffer, often used to set buffer-local keymaps for lsp actions.
 
-## Using the tabline/statusline/statuscolumn in your personal config
+Shared capabilities and `on_attach` keybindings are attached automatically by `lua/config/lsp/`.
 
-Integrating the custom ui elements (statusline, tabline, statuscolumn) into your own neovim configuration is pretty straightforward.
+### Use `lua/ui` in Your Config
 
-**Important dependencies & setup:**
+> [!NOTE]
+> A Nerd Font is required for icons. [mini.icons](https://github.com/echasnovski/mini.nvim/blob/main/readmes/mini-icons.md) is optional—if loaded, filetype icons and colors are pulled from it automatically.
 
-> [!important]
-> *   **Colorscheme-independent:** All statusline, tabline, and statuscolumn highlights are generated dynamically from the active colorscheme's standard groups and update automatically on `:colorscheme`, `background` changes, and `:restart`. No manual colorscheme overrides required.
-> *   **`mini.icons` (optional):** If [mini.icons](https://github.com/echasnovski/mini.nvim/blob/main/readmes/mini-icons.md) is loaded, statusline and tabline use filetype icons and colors from it; otherwise they fall back to default glyphs cleanly.
-> *   **Nerd Font:** as mentioned in prerequisites, a nerd font is essential for icons to render correctly.
-
-**Integration steps:**
-
-1.  **Copy the `ui` directory:** grab the entire `lua/ui` folder from this configuration and place it inside your neovim config's `lua` directory (e.g., `~/.config/nvim/lua/ui`).
-2.  **Call the setup function:** in your neovim configuration (e.g., in your `init.lua` or a dedicated ui setup file), call the setup function to enable the ui elements.
+1. Copy `lua/ui` into your Neovim config (`~/.config/nvim/lua/ui`).
+2. Call `setup()` from your config:
 
 ```lua
--- enable all custom ui elements
-require('ui').setup({ enabled = true })
+-- Enable all custom UI elements
+require("ui").setup({ enabled = true })
 
--- or, enable specific elements (e.g., all except statusline)
-require('ui').setup({
+-- Or disable individual elements
+require("ui").setup({
     enabled = true,
-    statusline = { enabled = false }
+    statusline = { enabled = false },
 })
 ```
 
-## Adding custom modules to the statusline
+### Add Custom Statusline Modules
 
-You can extend the statusline with your own custom modules (although it's just bare bones). the process involves defining a lua function that returns a table with a specific spec, and then adding this function to your statusline configuration.
+Define a function returning a module table with any of these fields:
 
-**1. Define a module function**
-
-A custom module is a lua function that returns a table with specific keys. the main keys are:
-
-*   `string`: (required) the text content you want the module to display.
-*   `hl_group`: (optional) the highlight group to apply to the `string`. if omitted, it will likely use the default highlight group.
-*   `icon`: (optional) an icon to display in the module.
-*   `icon_hl`: (optional) the highlight group for the `icon`.
-*   `reverse`: (optional) a boolean. if `true`, the `string` is displayed first, then the `icon`. defaults to `false` (icon first).
-*   `show_right_sep`: (optional) a boolean that defines whether to show the right separator for the module or not. (does not show the separator by default).
-*   `show_left_sep`: (optional) same as `show_right_sep` but for the left separator (useful for modules at right).
-*   `right_sep_hl`: (optional) highlight group for right separator.
-*   `left_sep_hl`: (optional) same as `right_sep_hl`, but for the left separator.
-
-Here's an example of a simple custom module that displays the current date:
+* `string`: (required) text to display.
+* `hl_group`: highlight group for `string`.
+* `icon`: icon string.
+* `icon_hl`: highlight group for `icon`.
+* `reverse`: if `true`, renders `string` before `icon` (default `false`).
+* `show_left_sep` / `show_right_sep`: toggle section separators.
+* `left_sep_hl` / `right_sep_hl`: highlight groups for separators.
+* `trim_priority`: higher numbers trim first when the window narrows (`0` never trims).
 
 ```lua
 local function my_date_module()
-    local date_str = os.date("%y-%m-%d")
     return {
-        string = date_str,
-        hl_group = "comment", -- example highlight group (optional, would use the `statuslinenormal` group if not specified)
-        icon = " ",          -- example icon (requires a nerd font) (optional)
-        icon_hl = "special"    -- example highlight group for the icon (optional)
+        string = os.date("%y-%m-%d"),
+        hl_group = "Comment",
+        icon = " ",
+        icon_hl = "Special",
     }
 end
+
+require("ui").setup({
+    enabled = true,
+    statusline = {
+        enabled = true,
+        left = {
+            modules = { "mode", "buf-status", "bufinfo", my_date_module },
+        },
+    },
+})
 ```
 
-**2. Now just add this function inside your statusline setup like this**
-
-```lua
--- assuming the ui directory exists inside ~/.config/nvim/lua/
-require('ui').setup({enabled = true, statusline = { enabled = true, modules = { left = { "mode", "buf-status", "buf-info", my_date_module }, middle = { ... }, right = { ... }}}})
-```
-
-**Here's what the above setup results in**
 ![image](https://github.com/user-attachments/assets/cb20e4b5-c8d9-47c2-8f69-1cc5ef9a0d81)
 
-# Keybindings
-
-This section outlines the keybindings configured in this neovim setup.
-
+## Keybindings
 
 <details>
     <summary><h3>Core Keybindings (click to expand)</h3></summary>
@@ -256,289 +203,53 @@ This section outlines the keybindings configured in this neovim setup.
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td><code>&lt;leader&gt;a</code></td>
-                    <td>select all</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;ay</code></td>
-                    <td>select all and copy</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;esc&gt;</code></td>
-                    <td>clear search highlight</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;tab&gt;</code></td>
-                    <td>switch to the next tab</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;s-tab&gt;</code></td>
-                    <td>switch to the previous tab</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;bh</code></td>
-                    <td>previous buffer</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;bl</code></td>
-                    <td>next buffer</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;bj</code></td>
-                    <td>toggle tabline jump mode</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;bd</code></td>
-                    <td>delete buffer</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;bb</code></td>
-                    <td>switch with previous buffer</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;bp</code></td>
-                    <td>list buffers</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wh</code></td>
-                    <td>focus window (left)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wj</code></td>
-                    <td>focus window (right)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wk</code></td>
-                    <td>focus window (up)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wl</code></td>
-                    <td>focus window (down)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wo</code></td>
-                    <td>close all other windows</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;ws</code></td>
-                    <td>split window (horizontally)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wv</code></td>
-                    <td>split window (vertically)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wq</code></td>
-                    <td>quit window</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wt</code></td>
-                    <td>break out to a new tab</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;ww</code></td>
-                    <td>switch windows</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wx</code></td>
-                    <td>swap window with next</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w+</code></td>
-                    <td>increase height</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w-</code></td>
-                    <td>decrease height</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w_</code></td>
-                    <td>max height</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w&gt;</code></td>
-                    <td>increase width</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w&lt;</code></td>
-                    <td>decrease width</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w\|</code></td>
-                    <td>max width</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w=</code></td>
-                    <td>equal height and width</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;hv</code></td>
-                    <td>open help (vertical split)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;hh</code></td>
-                    <td>open help (horizontal split)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;c-s-r&gt;</code></td>
-                    <td>restart neovim</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;c-j&gt;</code></td>
-                    <td>move current line down</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;c-k&gt;</code></td>
-                    <td>move current line up</td>
-                </tr>
+                <tr><td><code>&lt;leader&gt;a</code></td><td>Select all</td></tr>
+                <tr><td><code>&lt;leader&gt;ay</code></td><td>Select all and copy</td></tr>
+                <tr><td><code>&lt;Esc&gt;</code></td><td>Clear search highlight</td></tr>
+                <tr><td><code>;</code></td><td>Command mode (<code>:</code>)</td></tr>
+                <tr><td><code>&lt;Tab&gt;</code> / <code>&lt;S-Tab&gt;</code></td><td>Next / previous tab</td></tr>
+                <tr><td><code>&lt;leader&gt;bh</code> / <code>&lt;leader&gt;bl</code></td><td>Previous / next buffer</td></tr>
+                <tr><td><code>&lt;leader&gt;bj</code></td><td>Toggle tabline jump mode</td></tr>
+                <tr><td><code>&lt;leader&gt;bd</code></td><td>Delete buffer</td></tr>
+                <tr><td><code>&lt;leader&gt;bb</code></td><td>Switch with previous buffer</td></tr>
+                <tr><td><code>&lt;leader&gt;bp</code></td><td>List buffers</td></tr>
+                <tr><td><code>&lt;leader&gt;wh/j/k/l</code></td><td>Focus window (left/down/up/right)</td></tr>
+                <tr><td><code>&lt;leader&gt;ws</code> / <code>&lt;leader&gt;wv</code></td><td>Split horizontal / vertical</td></tr>
+                <tr><td><code>&lt;leader&gt;wq</code> / <code>&lt;leader&gt;wo</code></td><td>Quit window / close other windows</td></tr>
+                <tr><td><code>&lt;leader&gt;wT</code> / <code>&lt;leader&gt;ww</code> / <code>&lt;leader&gt;wx</code></td><td>Break to tab / switch / swap window</td></tr>
+                <tr><td><code>&lt;leader&gt;w+/-/_/&gt;/&lt;/|/=</code></td><td>Resize / equalize windows</td></tr>
+                <tr><td><code>&lt;leader&gt;th</code> / <code>&lt;leader&gt;tv</code> / <code>&lt;leader&gt;tf</code></td><td>Open terminal (split / vsplit / float)</td></tr>
+                <tr><td><code>&lt;leader&gt;hv</code> / <code>&lt;leader&gt;hh</code></td><td>Open help (vertical / horizontal split)</td></tr>
+                <tr><td><code>&lt;C-j&gt;</code> / <code>&lt;C-k&gt;</code></td><td>Move current line down / up</td></tr>
+                <tr><td><code>&lt;C-S-R&gt;</code></td><td>Restart Neovim</td></tr>
+                <tr><td><code>&lt;leader&gt;L</code> / <code>&lt;leader&gt;M</code></td><td>Open Lazy / Mason</td></tr>
+                <tr><td><code>&lt;leader&gt;;</code></td><td>Pick symbols from winbar (dropbar)</td></tr>
             </tbody>
         </table>
     </details>
     <details>
-        <summary>Visual Mode (click to expand)</summary>
+        <summary>Visual &amp; Insert Mode (click to expand)</summary>
         <table>
             <thead>
                 <tr>
+                    <th>Mode</th>
                     <th>Key</th>
                     <th>Description</th>
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td><code>&lt;leader&gt;bd</code></td>
-                    <td>delete buffer</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;bb</code></td>
-                    <td>switch with previous buffer</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;bp</code></td>
-                    <td>list buffers</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wh</code></td>
-                    <td>focus window (left)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wj</code></td>
-                    <td>focus window (right)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wk</code></td>
-                    <td>focus window (up)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wl</code></td>
-                    <td>focus window (down)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wo</code></td>
-                    <td>close all other windows</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;ws</code></td>
-                    <td>split window (horizontally)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wv</code></td>
-                    <td>split window (vertically)</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wq</code></td>
-                    <td>quit window</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wt</code></td>
-                    <td>break out to a new tab</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;ww</code></td>
-                    <td>switch windows</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;wx</code></td>
-                    <td>swap window with next</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w+</code></td>
-                    <td>increase height</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w-</code></td>
-                    <td>decrease height</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w_</code></td>
-                    <td>max height</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w&gt;</code></td>
-                    <td>increase width</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w&lt;</code></td>
-                    <td>decrease width</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w\|</code></td>
-                    <td>max width</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;leader&gt;w=</code></td>
-                    <td>equal height and width</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;c-j&gt;</code></td>
-                    <td>move selected lines down</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;c-k&gt;</code></td>
-                    <td>move selected lines up</td>
-                </tr>
-                <tr>
-                    <td><code>/</code></td>
-                    <td>search forward within visual selection</td>
-                </tr>
-                <tr>
-                    <td><code>?</code></td>
-                    <td>search backward within visual selection</td>
-                </tr>
+                <tr><td>Visual</td><td><code>&lt;C-j&gt;</code> / <code>&lt;C-k&gt;</code></td><td>Move selected lines down / up</td></tr>
+                <tr><td>Visual</td><td><code>/</code> / <code>?</code></td><td>Search forward / backward within selection</td></tr>
+                <tr><td>Insert</td><td><code>&lt;C-j&gt;</code> / <code>&lt;C-k&gt;</code></td><td>Move current line down / up</td></tr>
+                <tr><td>Insert</td><td><code>&lt;C-d&gt;</code></td><td>Delete previous word</td></tr>
+                <tr><td>Terminal</td><td><code>&lt;Esc&gt;</code></td><td>Exit terminal mode</td></tr>
             </tbody>
         </table>
     </details>
-    <details>
-        <summary>Insert Mode (click to expand)</summary>
-        <table>
-            <thead>
-                <tr>
-                    <th>Key</th>
-                    <th>Description</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>&lt;c-k&gt;</code></td>
-                    <td>move current line up</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;c-j&gt;</code></td>
-                    <td>move current line down</td>
-                </tr>
-                <tr>
-                    <td><code>&lt;c-d&gt;</code></td>
-                    <td>delete previous word</td>
-                </tr>
-            </tbody>
-        </table>
-</details>
-
 </details>
 
 <details>
-    <summary><h3>Plugin: `mini.files` keybindings (click to expand)</h3></summary>
-    <code>(note: `g.`, `g/`, `go`, `gy` are active when the minifiles buffer is open)</code>
+    <summary><h3>Fuzzy Finder: `fff.nvim` (click to expand)</h3></summary>
     <table>
         <thead>
             <tr>
@@ -547,32 +258,16 @@ This section outlines the keybindings configured in this neovim setup.
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td><code>&lt;leader&gt;e</code></td>
-                <td>toggle mini-files explorer</td>
-            </tr>
-            <tr>
-                <td><code>g.</code></td>
-                <td>toggle hidden files</td>
-            </tr>
-            <tr>
-                <td><code>g/</code></td>
-                <td>set cwd</td>
-            </tr>
-            <tr>
-                <td><code>go</code></td>
-                <td>os open</td>
-            </tr>
-            <tr>
-                <td><code>gy</code></td>
-                <td>yank path</td>
-            </tr>
+            <tr><td><code>&lt;leader&gt;ff</code></td><td>Find files</td></tr>
+            <tr><td><code>&lt;leader&gt;fg</code></td><td>Live grep</td></tr>
+            <tr><td><code>&lt;leader&gt;fz</code></td><td>Live fuzzy grep</td></tr>
+            <tr><td><code>&lt;leader&gt;fw</code></td><td>Search word / selection under cursor (normal, visual)</td></tr>
         </tbody>
     </table>
 </details>
 
 <details>
-    <summary><h3>Plugin: `fff.nvim` keybindings (click to expand)</h3></summary>
+    <summary><h3>File Explorer: `mini.files` (click to expand)</h3></summary>
     <table>
         <thead>
             <tr>
@@ -581,28 +276,17 @@ This section outlines the keybindings configured in this neovim setup.
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td><code>&lt;leader&gt;ff</code></td>
-                <td>find files</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fg</code></td>
-                <td>live grep</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fz</code></td>
-                <td>live fuzzy grep</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fw</code></td>
-                <td>search current word / selection (normal, visual)</td>
-            </tr>
+            <tr><td><code>&lt;leader&gt;e</code></td><td>Toggle explorer</td></tr>
+            <tr><td><code>g.</code></td><td>Toggle hidden files (in explorer)</td></tr>
+            <tr><td><code>g/</code></td><td>Set cwd (in explorer)</td></tr>
+            <tr><td><code>go</code></td><td>Open in OS (in explorer)</td></tr>
+            <tr><td><code>gy</code></td><td>Yank path (in explorer)</td></tr>
         </tbody>
     </table>
 </details>
 
 <details>
-    <summary><h3>LSP Keybindings (normal mode, buffer-specific) (click to expand)</h3></summary>
+    <summary><h3>LSP Keybindings (buffer-local, click to expand)</h3></summary>
     <table>
         <thead>
             <tr>
@@ -611,60 +295,22 @@ This section outlines the keybindings configured in this neovim setup.
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td><code>&lt;leader&gt;ld</code></td>
-                <td>jump to definition</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;ld</code></td>
-                <td>jump to type definition</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;lh</code></td>
-                <td>show hover information</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;lc</code></td>
-                <td>show code actions</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;lf</code></td>
-                <td>format the code (also visual mode)</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;li</code></td>
-                <td>toggle lsp inlay hints</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;li</code></td>
-                <td>show implementations of the current word</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;lr</code></td>
-                <td>rename all the instances of the symbol in the current buffer</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;lr</code></td>
-                <td>restart lsp client</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;ls</code></td>
-                <td>open signature help</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;ll</code></td>
-                <td>jump to declaration</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;lf</code></td>
-                <td>show float diagnostics</td>
-            </tr>
+            <tr><td><code>&lt;leader&gt;ld</code> / <code>&lt;leader&gt;lD</code></td><td>Jump to definition / type definition</td></tr>
+            <tr><td><code>&lt;leader&gt;ll</code></td><td>Jump to declaration</td></tr>
+            <tr><td><code>&lt;leader&gt;li</code></td><td>Show implementations</td></tr>
+            <tr><td><code>&lt;leader&gt;lh</code> / <code>&lt;leader&gt;ls</code></td><td>Hover info / signature help</td></tr>
+            <tr><td><code>&lt;leader&gt;lc</code></td><td>Code actions</td></tr>
+            <tr><td><code>&lt;leader&gt;lF</code></td><td>Format buffer / selection</td></tr>
+            <tr><td><code>&lt;leader&gt;lf</code></td><td>Show floating diagnostics</td></tr>
+            <tr><td><code>&lt;leader&gt;lI</code></td><td>Toggle inlay hints</td></tr>
+            <tr><td><code>&lt;leader&gt;lr</code> / <code>&lt;leader&gt;lR</code></td><td>Rename symbol / restart LSP client</td></tr>
         </tbody>
     </table>
 </details>
 
-# Contributing
+## Contributing
 
+<<<<<<< HEAD
 Contributions are highly welcome! whether it's reporting a bug, suggesting an enhancement, or submitting a pull request.
 
 *   **Reporting issues:** if you encounter any bugs or have suggestions for improvements, feel free to open an issue. Provide as much detail as possible, including steps to reproduce, your neovim version, and any relevant error messages.
@@ -672,3 +318,6 @@ Contributions are highly welcome! whether it's reporting a bug, suggesting an en
     *   For small fixes or enhancements, feel free to submit a pr directly.
     *   For more significant changes, it's a good idea to open an issue first to discuss the proposed changes and ensure they align with the project's direction.
     *   Please try to follow the existing coding style and provide a clear description of your changes in the pr.
+=======
+Issues and pull requests are welcome. Please include your Neovim version and steps to reproduce when reporting bugs.
+>>>>>>> fb31c91 (Update README)
