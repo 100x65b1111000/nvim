@@ -667,7 +667,7 @@ This section outlines the keybindings configured in this neovim setup.
 
 Contributions are highly welcome! whether it's reporting a bug, suggesting an enhancement, or submitting a pull request.
 
-*   **Reporting issues:** if you encounter any bugs or have suggestions for improvements, please open an issue on the gitlab repository. provide as much detail as possible, including steps to reproduce, your neovim version, and any relevant error messages.
+*   **Reporting issues:** if you encounter any bugs or have suggestions for improvements, feel free to open an issue. Provide as much detail as possible, including steps to reproduce, your neovim version, and any relevant error messages.
 *   **Pull requests:**
     *   For small fixes or enhancements, feel free to submit a pr directly.
     *   For more significant changes, it's a good idea to open an issue first to discuss the proposed changes and ensure they align with the project's direction.
