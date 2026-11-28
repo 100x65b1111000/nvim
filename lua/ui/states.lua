@@ -90,7 +90,7 @@ M.tabline_states.tabline_tabpage_timer = nil
 
 M.statusline_states = {}
 
----@alias StatusLineModuleFnTable { string: string, hl_group: string, icon: string, icon_hl: string, reverse: boolean, left_sep_hl: string, right_sep_hl: string, show_right_sep: boolean, show_left_sep: boolean }
+---@alias StatusLineModuleFnTable { string: string, hl_group: string, icon: string, icon_hl: string, reverse: boolean, left_sep_hl: string, right_sep_hl: string, show_right_sep: boolean, show_left_sep: boolean, trim_priority?: integer }
 
 ---@alias StatusLineBuiltinModules "mode"|"buf-status"|"bufinfo"|"root-dir"|"ts-info"|"git-branch"|"file-percent"|"git-status"|"filetype"|"diagnostic"|"lsp-info"|"cursor-pos"|"scroll-pos"|"search-status"
 ---@alias StatusLineSeparator { left: string, right: string }

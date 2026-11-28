@@ -39,7 +39,15 @@ P.config = function()
 					group = "Number",
 					key = "f",
 					action = function()
-						Snacks.picker.files({ cwd = "~/" })
+						require("fff").find_files_in_dir("~")
+					end,
+				},
+				{
+					desc = "󰍉 Grep",
+					group = "Keyword",
+					key = "g",
+					action = function()
+						require("fff").live_grep()
 					end,
 				},
 				{
@@ -47,7 +55,7 @@ P.config = function()
 					group = "@function",
 					key = "d",
 					action = function()
-						Snacks.picker.files({ cwd = "~/.config" })
+						require("fff").find_files_in_dir("~/.config")
 					end,
 				},
 				{
@@ -55,15 +63,13 @@ P.config = function()
 					group = "@attribute.builtin",
 					key = "c",
 					action = function()
-						Snacks.picker.files({ cwd = vim.fn.stdpath("config") })
+						require("fff").find_files_in_dir(vim.fn.stdpath("config"))
 					end,
 				},
-				{ desc = " Recents", group = "Keyword", key = "r", action = "lua Snacks.picker.recent()" },
 			},
 			project = {
 				action = function(path)
-					---@class snacks.picker.files.Config
-					Snacks.picker.files({ cwd = path })
+					require("fff").find_files({ cwd = path })
 				end,
 				enable = true,
 				limit = 5,

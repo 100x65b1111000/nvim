@@ -95,13 +95,13 @@ Following are the main highlights of the configuration.
 
 **Core functionality & ui:**
 
-*   **Custom ui elements:**
-*   Statusline: custom-built (\~500 loc, \~0.25ms performance) with a focus on minimalism and aesthetics.
-![image](https://github.com/user-attachments/assets/4030f2b2-efea-44dc-bde8-60b319abece2)
-*   Tabline: custom-built (\~500 loc, \~0.20ms performance) for a clean and informative tab experience.
-![image](https://github.com/user-attachments/assets/2d06e484-7659-4098-b6e5-7250a033a10d)
-*   Statuscolumn: custom-built (\~150 loc, \~0.03ms performance) for displaying line-related information.
-*   *note: these custom ui elements are highly optimized but offer limited direct configuration. see the "how to's" section for usage.*
+*   **Custom ui elements (colorscheme-independent):**
+    *   **Statusline:** custom-built (\~0.25ms) with animated LSP progress spinner + ready check, search match counter, git diff/branch status, and width-aware priority trimming for narrow splits.
+        ![image](https://github.com/user-attachments/assets/4030f2b2-efea-44dc-bde8-60b319abece2)
+    *   **Tabline:** custom-built (\~0.20ms) with single-key **jump mode** (`<leader>bj`), overflow indicators, duplicate filename disambiguation, and clickable buffer/tabpage controls.
+        ![image](https://github.com/user-attachments/assets/2d06e484-7659-4098-b6e5-7250a033a10d)
+    *   **Statuscolumn:** custom-built (\~0.03ms) with git signs, diagnostics, and clickable fold indicators.
+    *   **Auto-theming & `:restart` support:** derives all UI highlights dynamically from any active colorscheme and refreshes automatically on `:colorscheme`, `background` changes, and `:restart` sessions.
 
 *   **Plugin management:** [lazy.nvim](https://github.com/folke/lazy.nvim) for efficient and easy plugin management.
 *   **Dashboard:** customized startup dashboard via [dashboard.nvim](https://github.com/nvimdev/dashboard.nvim).
@@ -112,6 +112,7 @@ Following are the main highlights of the configuration.
 **LSP, completion & formatting:**
 
 *   **LSP:** native lsp setup via `vim.lsp.config` for language intelligence.
+*   **LSP UI:** [fidget.nvim](https://github.com/j-hui/fidget.nvim) for subtle LSP progress and notification updates.
 *   **Completion:** [blink.cmp](https://github.com/saghen/blink.cmp) for code completions.
 *   **Formatting:** [conform.nvim](https://github.com/stevearc/conform.nvim) for code formatting.
 *   **Treesitter:** [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) for advanced syntax highlighting and code analysis.
@@ -119,11 +120,10 @@ Following are the main highlights of the configuration.
 **git integration:**
 
 *   **Git signs:** [git-signs.nvim](https://github.com/lewis6991/gitsigns.nvim) to show git changes in the sign column.
-*   **Git utilities:** [snacks.nvim](https://github.com/folke/snacks.nvim) includes various git-related utilities (blame, browse, etc.).
 
 **Productivity & Utility tools:**
 
-*   **General utilities:** [snacks.nvim](https://github.com/folke/snacks.nvim) for tasty snacks (picker, notifier, indent-guides).
+*   **Fuzzy finder & grep:** [fff.nvim](https://github.com/dmtrKovalenko/fff) for fast Rust-backed file finding, live grep, fuzzy grep, and under-cursor search.
 *   **Help viewer:** [helpview.nvim](https://github.com/oxy2dev/helpview.nvim) for an improved help viewing experience.
 *   **Markdown preview (enhanced):** [markview.nvim](https://github.com/oxy2dev/markview.nvim) for viewing marks and improved markdown navigation/preview.
 *   **Keypress display:** [showkeys.nvim](https://github.com/nvzone/showkeys) to display pressed keys (useful for demos/screencasts).
@@ -177,9 +177,9 @@ Integrating the custom ui elements (statusline, tabline, statuscolumn) into your
 **Important dependencies & setup:**
 
 > [!important]
-> *   **`mini.icons`:** The statusline and tabline require the [mini.icons](https://github.com/echasnovski/mini.nvim/blob/main/readmes/mini-icons.md) plugin (part of the `mini.nvim` suite) to generate some highlight groups and display file icons. ensure this plugin is installed and loaded.
+> *   **Colorscheme-independent:** All statusline, tabline, and statuscolumn highlights are generated dynamically from the active colorscheme's standard groups and update automatically on `:colorscheme`, `background` changes, and `:restart`. No manual colorscheme overrides required.
+> *   **`mini.icons` (optional):** If [mini.icons](https://github.com/echasnovski/mini.nvim/blob/main/readmes/mini-icons.md) is loaded, statusline and tabline use filetype icons and colors from it; otherwise they fall back to default glyphs cleanly.
 > *   **Nerd Font:** as mentioned in prerequisites, a nerd font is essential for icons to render correctly.
-> *   **Highlight groups:** If you are using a colorscheme other than the modified ones included in the setup, you **must** define specific highlight groups for the ui elements to look correct. you can find these highlight groups in the `lua/plugins/tokyonight.lua` spec file (search `/statusline` and `/tabline` for `statusline` and `tabline` specific highlights, and define them directly in the colorscheme spec or via `vim.api.nvim_set_hl`).
 
 **Integration steps:**
 
@@ -188,11 +188,11 @@ Integrating the custom ui elements (statusline, tabline, statuscolumn) into your
 
 ```lua
 -- enable all custom ui elements
-require('ui').setup({ enable = true })
+require('ui').setup({ enabled = true })
 
 -- or, enable specific elements (e.g., all except statusline)
 require('ui').setup({
-    enable = true,
+    enabled = true,
     statusline = { enabled = false }
 })
 ```
@@ -283,6 +283,10 @@ This section outlines the keybindings configured in this neovim setup.
                 <tr>
                     <td><code>&lt;leader&gt;bl</code></td>
                     <td>next buffer</td>
+                </tr>
+                <tr>
+                    <td><code>&lt;leader&gt;bj</code></td>
+                    <td>toggle tabline jump mode</td>
                 </tr>
                 <tr>
                     <td><code>&lt;leader&gt;bd</code></td>
@@ -568,7 +572,7 @@ This section outlines the keybindings configured in this neovim setup.
 </details>
 
 <details>
-    <summary><h3>Plugin: `snacks.nvim` keybindings (click to expand)</h3></summary>
+    <summary><h3>Plugin: `fff.nvim` keybindings (click to expand)</h3></summary>
     <table>
         <thead>
             <tr>
@@ -578,60 +582,20 @@ This section outlines the keybindings configured in this neovim setup.
         </thead>
         <tbody>
             <tr>
-                <td><code>&lt;leader&gt;sgb</code></td>
-                <td>open git blame for current line</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;sgb</code></td>
-                <td>git browse active file</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;sgl</code></td>
-                <td>open lazygit</td>
-            </tr>
-            <tr>
-                <td><code>&lt;m-`&gt;</code></td>
-                <td>toggle terminal (vsplit) (n,i,t)</td>
+                <td><code>&lt;leader&gt;ff</code></td>
+                <td>find files</td>
             </tr>
             <tr>
                 <td><code>&lt;leader&gt;fg</code></td>
                 <td>live grep</td>
             </tr>
             <tr>
-                <td><code>&lt;leader&gt;ff</code></td>
-                <td>find files</td>
+                <td><code>&lt;leader&gt;fz</code></td>
+                <td>live fuzzy grep</td>
             </tr>
             <tr>
-                <td><code>&lt;leader&gt;fb</code></td>
-                <td>find buffers</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fli</code></td>
-                <td>find lsp implementations</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fls</code></td>
-                <td>find lsp symbols</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fd</code></td>
-                <td>diagnostics picker (buffer)</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fh</code></td>
-                <td>find help pages</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fc</code></td>
-                <td>pick colorschemes</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fh</code></td>
-                <td>find hl_groups</td>
-            </tr>
-            <tr>
-                <td><code>&lt;leader&gt;fg</code></td>
-                <td>git diff</td>
+                <td><code>&lt;leader&gt;fw</code></td>
+                <td>search current word / selection (normal, visual)</td>
             </tr>
         </tbody>
     </table>

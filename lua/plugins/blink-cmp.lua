@@ -3,10 +3,9 @@ local P = {
 	cond = true,
 	event = { "InsertEnter" },
 	build = function()
-		require("blink.cmp").build():pwait(60000)
+		require("blink.cmp").build():pwait()
 	end,
 }
-
 P.dependencies = {
 	"rafamadriz/friendly-snippets",
 	"L3MON4D3/LuaSnip",
