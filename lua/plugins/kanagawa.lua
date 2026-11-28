@@ -71,30 +71,6 @@ P.config = function()
 					bg = c.sumiInk1,
 					fg = c.sumiInk6,
 				},
-				TabLineTabPageIcon = {
-					fg = c.waveAqua1,
-					bg = c.sumiInk1,
-					reverse = true,
-				},
-				TabLineTabPageActive = {
-					fg = c.roninYellow,
-					bg = c.sumiInk1,
-					reverse = true,
-				},
-				TabLineOverflowIndicator = {
-					fg = c.surimiOrange,
-					bg = c.sumiInk1,
-					reverse = true,
-				},
-				TabLineOverflowCount = {
-					fg = c.surimiOrange,
-					bg = c.waveBlue1,
-				},
-				TabLineJumpChar = {
-					fg = c.sumiInk0,
-					bg = c.waveRed,
-					bold = true
-				},
 				Pmenu = {
 					bg = "none",
 				},
@@ -111,116 +87,6 @@ P.config = function()
 				StatusLine = {
 					bg = c.sumiInk1,
 					fg = c.fujiWhite
-				},
-				StatusLineNormalMode = {
-					fg = c.crystalBlue,
-					bold = true,
-					bg = c.sumiInk0,
-					reverse = true,
-				},
-				StatusLineVisualMode = {
-					fg = c.oniViolet,
-					bold = true,
-					reverse = true,
-					bg = c.sumiInk0,
-				},
-				StatusLineOperatorMode = {
-					fg = c.springViolet1,
-					bold = true,
-					reverse = true,
-					bg = c.sumiInk0,
-				},
-				StatusLineTerminalMode = {
-					fg = c.autumnYellow,
-					bold = true,
-					reverse = true,
-					bg = c.sumiInk0,
-				},
-				StatusLineReplaceMode = {
-					fg = c.surimiOrange,
-					bold = true,
-					reverse = true,
-					bg = c.sumiInk0,
-				},
-				StatusLineSelectMode = {
-					fg = c.sakuraPink,
-					bold = true,
-					reverse = true,
-					bg = c.sumiInk0,
-				},
-				StatusLineShellMode = {
-					fg = c.waveRed,
-					bold = true,
-					reverse = true,
-					bg = c.sumiInk0,
-				},
-				StatusLineCommandMode = {
-					fg = c.roninYellow,
-					bold = true,
-					reverse = true,
-					bg = c.sumiInk0,
-				},
-				StatusLineInsertMode = {
-					fg = c.springBlue,
-					bold = true,
-					reverse = true,
-					bg = c.sumiInk0,
-				},
-				StatusLineMode = {
-					link = "StatusLineNormalMode"
-				},
-				StatusLineCwdIcon = {
-					bg = c.sumiInk0,
-					fg = c.springBlue,
-				},
-				StatusLineGitBranchIcon = {
-					bg = c.sumiInk0,
-					fg = c.sakuraPink,
-				},
-				StatusLineGitInsertions = {
-					fg = c.springGreen,
-					bg = c.sumiInk0,
-				},
-				StatusLineGitDeletions = {
-					fg = c.waveRed,
-					bg = c.sumiInk0,
-				},
-				StatusLineGitUptodate = {
-					fg = c.springGreen,
-					bg = c.sumiInk0,
-				},
-				StatusLineFilePerc = {
-					fg = c.autumnGreen,
-					-- bg = c.bg_highlight
-				},
-				StatusLineFilePercIcon = {
-					fg = c.sumiInk0,
-					bg = c.autumnGreen
-				},
-				StatusLineCursorPos = {
-					fg = c.sakuraPink,
-					-- bg = c.bg_highlight
-				},
-				StatusLineCursorIcon = {
-					fg = c.sumiInk0,
-					bg = c.sakuraPink,
-				},
-				StatusLineLspInfo = {
-					fg = c.oniViolet,
-					-- bg = c.bg_highlight
-				},
-				StatusLineLspIcon = {
-					fg = c.sumiInk0,
-					bg = c.oniViolet,
-				},
-				StatusLineModified = {
-					fg = c.surimiOrange,
-				},
-				StatusLineGitStaged = {
-					fg = c.crystalBlue,
-				},
-				StatusLineGitUntracked = {
-					fg = c.surimiOrange,
 				},
 				MiniFilesTitle = {
 					fg = c.springViolet1,
@@ -239,13 +105,6 @@ P.config = function()
 				MiniFilesBorderModified = {
 					fg = c.surimiOrange,
 					bg = c.sumiInk1,
-				},
-				FoldStart = {
-					fg = c.oniViolet,
-					bg = "none",
-				},
-				FoldEnd = {
-					fg = c.boatYellow1,
 				},
 				Folded = {
 					bg = c.sumiInk5,

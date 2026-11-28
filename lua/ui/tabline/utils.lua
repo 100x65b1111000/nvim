@@ -27,6 +27,9 @@ local M = {}
 ---@param bufnr integer The buffer number to check.
 ---@return boolean True if the buffer is valid, false otherwise.
 local function buf_is_valid(bufnr)
+	if nvim_get_option_value("buftype", { buf = bufnr }) == "terminal" then
+		return false
+	end
 	local hide_misc = states.active_config.hide_misc_buffers
 	local listed = nvim_get_option_value("buflisted", { buf = bufnr })
 	if hide_misc then
@@ -39,6 +42,7 @@ end
 ---@param buffers integer[] A table of buffer numbers.
 ---@return integer[] A table of valid buffer numbers.
 local function get_tabline_buffers_list(buffers)
+	states.buffer_map = {}
 	local buf_list = {}
 	for _, i in ipairs(buffers) do
 		if buf_is_valid(i) then
@@ -50,8 +54,8 @@ local function get_tabline_buffers_list(buffers)
 end
 
 --@param state integer
-local function generate_tabline_highlight(source, state, opts, new_name)
-	if states.cache.highlights[new_name] then
+local function generate_tabline_highlight(source, state, opts, new_name, extra_opts)
+	if new_name and states.cache.highlights[new_name] then
 		return new_name
 	end
 	local suffix, prefix, brightness_bg, brightness_fg = nil, nil, 0, 0
@@ -64,7 +68,7 @@ local function generate_tabline_highlight(source, state, opts, new_name)
 	elseif state == states.BufferStates.MISC then
 		suffix, prefix, brightness_bg, brightness_fg = "None", "TabLine", 6, 0
 	end
-	return generate_highlight(source, "TabLineFill", opts, brightness_bg, brightness_fg, prefix, suffix, new_name)
+	return generate_highlight(source, "TabLineFill", opts, brightness_bg, brightness_fg, prefix, suffix, new_name, extra_opts)
 end
 
 ---Gets the buffer state.
@@ -458,8 +462,7 @@ end
 M.initialize_tabline = function(opts)
 	states.active_config = states.active_config or vim.tbl_deep_extend("force", states.default_config, opts or {})
 	M.set_keymaps()
-	M.update_tabline_buffer_info()
-	M.update_tabline_buffer_string()
+	M.refresh_tabline({ immediate = true })
 end
 
 M.get_tabline = function()
@@ -471,19 +474,22 @@ local get_tabpage_hl = function(tab)
 		"TabLineTabPageActive",
 		states.BufferStates.ACTIVE,
 		{ reverse = false },
-		"TablineTabPageStatusIcon"
+		"TablineTabPageStatusIcon",
+		{ use_bg_for_fg = true }
 	)
 	local status_icon_inactive_hl = generate_tabline_highlight(
 		"TabLineTabPageActive",
 		states.BufferStates.INACTIVE,
 		{ reverse = false },
-		"TablineTabPageStatusIconInactive"
+		"TablineTabPageStatusIconInactive",
+		{ use_bg_for_fg = true }
 	)
 	local tabnr_inactive_hl = generate_tabline_highlight(
 		"TabLineTabPageActive",
 		states.BufferStates.INACTIVE,
 		{ reverse = true },
-		"TabLineTabPageInactive"
+		"TabLineTabPageInactive",
+		{ use_bg_for_fg = true }
 	)
 	if nvim_get_current_tabpage() == tab then
 		return "%#TabLineTabPageActive#",
@@ -535,13 +541,94 @@ _G.tabline_click_tabpage_icon_callback = function()
 	vim.cmd([[tabnew]])
 end
 
+local function refresh_tabpages_sync()
+	local tabs = nvim_list_tabpages() or {}
+	M.update_tabline_string(tabs)
+	states.tabpages_str_length = nvim_eval_statusline(states.tabpages_str, { use_tabline = true }).width
+end
+
+local function refresh_buffers_sync()
+	states.timer_count = states.timer_count + 1
+	states.buffers_list = get_tabline_buffers_list(nvim_list_bufs())
+
+	local current_bufnr = nvim_get_current_buf()
+	if not buf_is_valid(current_bufnr) then
+		current_bufnr = states.buffers_list[1]
+		if not current_bufnr then
+			states.buffers_spec = {}
+			states.visible_buffers = {}
+			states.left_overflow_str = ""
+			states.right_overflow_str = ""
+			states.left_overflow_idicator_length = 0
+			states.right_overflow_idicator_length = 0
+			return
+		end
+	end
+
+	-- Cache duplicate buffer names once per refresh
+	local bufnames_temp = {}
+	states.duplicate_buf_names = {}
+	for _, bufnr_iter in ipairs(states.buffers_list) do
+		local buf_path = nvim_buf_get_name(bufnr_iter)
+		local buf_name_short = fnamemodify(buf_path, ":t")
+		if bufnames_temp[buf_name_short] then
+			states.duplicate_buf_names[buf_name_short] = true
+		else
+			bufnames_temp[buf_name_short] = true
+		end
+	end
+
+	states.buffers_spec = get_buffers_with_specs(states.buffers_list)
+
+	states.left_overflow_str = ""
+	states.right_overflow_str = ""
+	states.left_overflow_idicator_length = 0
+	states.right_overflow_idicator_length = 0
+
+	fetch_visible_buffers(current_bufnr, states.buffers_list, states.buffers_spec)
+	M.update_overflow_info()
+
+	if states.left_overflow_idicator_length > 0 or states.right_overflow_idicator_length > 0 then
+		fetch_visible_buffers(current_bufnr, states.buffers_list, states.buffers_spec)
+		M.update_overflow_info()
+	end
+end
+
+local function close_timer(key)
+	local timer = states[key]
+	if timer and not timer:is_closing() then
+		timer:stop()
+		timer:close()
+	end
+	states[key] = nil
+end
+
+---Refreshes tabpages, buffers, highlights, and renders tabline in order without timer races.
+---@param opts? { immediate?: boolean }
+M.refresh_tabline = function(opts)
+	local function run()
+		refresh_tabpages_sync()
+		refresh_buffers_sync()
+		render_tabline_string()
+	end
+
+	if opts and opts.immediate then
+		close_timer("tabline_tabpage_timer")
+		close_timer("tabline_update_buffer_info_timer")
+		close_timer("tabline_update_buffer_string_timer")
+		run()
+		return
+	end
+
+	states.tabline_update_buffer_info_timer = timer_fn(states.tabline_update_buffer_info_timer, 50, run)
+end
+
 M.tabline_update_tabpages_info = function()
-	states.tabline_tabpage_timer = timer_fn(states.tabline_tabpage_timer, 50, function()
-		states.timer_count = states.timer_count + 1
-		local tabs = nvim_list_tabpages() or {}
-		M.update_tabline_string(tabs)
-		states.tabpages_str_length = nvim_eval_statusline(states.tabpages_str, { use_tabline = true }).width
-	end)
+	M.refresh_tabline()
+end
+
+M.update_tabline_buffer_info = function()
+	M.refresh_tabline()
 end
 
 M.get_tabline_buffers_list = get_tabline_buffers_list
@@ -590,77 +677,6 @@ M.jump_mode = function()
 		vim.cmd(string.format("buffer %d", bufnr))
 	end
 	M.reset_jump_chars()
-end
-
-M.update_tabline_buffer_info = function()
-	states.tabline_update_buffer_info_timer = timer_fn(
-		states.tabline_update_buffer_info_timer,
-		50,
-		function()
-			local current_bufnr = nvim_get_current_buf()
-			if not buf_is_valid(current_bufnr) then
-				-- If current buffer is not valid (e.g. terminal, help page),
-				-- we might still want to update tabline if other valid buffers exist or tabpages changed.
-				-- However, fetch_visible_buffers requires a valid current_bufnr to center around.
-				-- For now, if current buffer is invalid, we might not have a good reference point.
-				-- This part might need more nuanced handling if we want to display tabs even with an invalid current buffer.
-				-- A simple approach: if current is invalid, try to find the first valid buffer to use as reference.
-				local bufs = states.buffers_list
-				local first_valid_buf = nil
-				for _, b in ipairs(bufs) do
-					if buf_is_valid(b) then
-						first_valid_buf = b
-						break
-					end
-				end
-				if not first_valid_buf then
-					return
-				end -- No valid buffers to show
-				current_bufnr = first_valid_buf
-				-- It's possible that no buffer is current if e.g. only one tab page with a terminal is open.
-				-- The original code would return here. We allow proceeding if a valid buffer exists.
-			end
-
-			states.timer_count = states.timer_count + 1
-			states.buffers_list = get_tabline_buffers_list(nvim_list_bufs())
-
-			-- Cache duplicate buffer names once per refresh
-			local bufnames_temp = {}
-			states.duplicate_buf_names = {} -- Clear previous
-			for _, bufnr_iter in ipairs(states.buffers_list) do -- Iterate over already filtered valid buffers
-				local buf_path = nvim_buf_get_name(bufnr_iter)
-				local buf_name_short = fnamemodify(buf_path, ":t")
-				if bufnames_temp[buf_name_short] then
-					states.duplicate_buf_names[buf_name_short] = true
-				else
-					bufnames_temp[buf_name_short] = true
-				end
-			end
-
-			states.buffers_spec = get_buffers_with_specs(states.buffers_list)
-
-			-- Reset overflow indicators before first fetch_visible_buffers
-			states.left_overflow_str = ""
-			states.right_overflow_str = ""
-			states.left_overflow_idicator_length = 0
-			states.right_overflow_idicator_length = 0
-
-			-- First pass: Determine visible buffers without considering overflow indicators yet
-			fetch_visible_buffers(current_bufnr, states.buffers_list, states.buffers_spec)
-
-			-- Now, based on the outcome of the first fetch, determine if overflow indicators are needed
-			M.update_overflow_info() -- This will set overflow string lengths if needed
-
-			-- Second pass: Recalculate visible buffers, now accounting for the space taken by overflow indicators
-			-- This is only strictly necessary if update_overflow_info actually set any overflow indicators
-			-- which would change the available space.
-			if states.left_overflow_idicator_length > 0 or states.right_overflow_idicator_length > 0 then
-				fetch_visible_buffers(current_bufnr, states.buffers_list, states.buffers_spec)
-				M.update_overflow_info() -- Update overflow strings again if the visible range changed
-			end
-		end
-		-- end
-	)
 end
 
 return M

@@ -227,119 +227,6 @@ P.config = function()
 			hl.StatusLineNC = {
 				link = "StatusLine",
 			}
-			hl.StatusLineNormalMode = {
-				fg = c.blue,
-				bold = true,
-				bg = c.bg_dark,
-				reverse = true,
-			}
-			hl.StatusLineVisualMode = {
-				fg = c.magenta,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineOperatorMode = {
-				fg = c.magenta,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineTerminalMode = {
-				fg = c.yellow,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineReplaceMode = {
-				fg = c.orange,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineSelectMode = {
-				fg = c.teal,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineShellMode = {
-				fg = c.red,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineCommandMode = {
-				fg = c.green1,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineInsertMode = {
-				fg = c.blue2,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineMode = {
-				fg = c.blue5,
-				bold = true,
-				reverse = true,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineCwdIcon = {
-				bg = c.bg_dark,
-				fg = c.blue,
-			}
-			hl.StatusLineGitBranchIcon = {
-				bg = c.bg_dark,
-				fg = c.purple,
-			}
-			hl.StatusLineGitInsertions = {
-				fg = c.green,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineGitDeletions = {
-				fg = c.red,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineGitUptodate = {
-				fg = c.green,
-				bg = c.bg_dark,
-			}
-			hl.StatusLineFilePerc = {
-				fg = c.green,
-				-- bg = c.bg_highlight
-			}
-			hl.StatusLineFilePercIcon = {
-				fg = c.bg_dark,
-				bg = c.green,
-			}
-			hl.StatusLineCursorPos = {
-				fg = c.purple,
-				-- bg = c.bg_highlight
-			}
-			hl.StatusLineCursorIcon = {
-				fg = c.bg_dark,
-				bg = c.purple,
-			}
-			hl.StatusLineLspInfo = {
-				fg = c.magenta,
-				-- bg = c.bg_highlight
-			}
-			hl.StatusLineLspIcon = {
-				fg = c.bg_dark,
-				bg = c.magenta,
-			}
-			hl.StatusLineModified = {
-				fg = c.orange,
-			}
-			hl.StatusLineGitStaged = {
-				fg = c.blue2,
-			}
-			hl.StatusLineGitUntracked = {
-				fg = c.orange,
-			}
 			hl.TabLineFill = {
 				bg = c.bg_dark,
 				fg = c.fg,
@@ -361,13 +248,6 @@ P.config = function()
 			hl.MiniFilesBorderModified = {
 				fg = c.orange,
 				bg = c.bg_float,
-			}
-			hl.FoldStart = {
-				fg = c.magenta,
-				bg = c.none,
-			}
-			hl.FoldEnd = {
-				fg = c.yellow,
 			}
 			hl.Folded = {
 				bg = highlight,
@@ -400,25 +280,6 @@ P.config = function()
 			hl.FloatTitle = {
 				bg = c.purple,
 				fg = c.bg,
-			}
-			hl.TabLineOverflowIndicator = {
-				fg = c.yellow,
-				bg = c.bg,
-				reverse = true,
-			}
-			hl.TabLineOverflowCount = {
-				fg = c.yellow,
-				bg = c.bg_visual,
-			}
-			hl.TabLineTabPageIcon = {
-				fg = c.magenta,
-				bg = c.none,
-				reverse = true,
-			}
-			hl.TabLineTabPageActive = {
-				fg = c.orange,
-				bg = c.bg,
-				reverse = true,
 			}
 			hl["@lsp.typemod.variable.global.lua"] = {
 				fg = c.red,

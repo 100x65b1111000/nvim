@@ -1,15 +1,50 @@
 local M = {}
 local states = require("ui.states")
 
----Retrieves highlight information for a given highlight group.
+---Retrieves effective highlight colors for a given highlight group, resolving reverse.
 ---@param hl_name string The name of the highlight group.
 ---@return vim.api.keyset.get_hl_info The highlight information.
 M.get_highlight = function(hl_name)
 	local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = hl_name, link = false })
-	if not ok or not hl then
-		return { fg = 0xFFFFFF, bg = 0x000000 } -- Default colors
+	if not ok or type(hl) ~= "table" then
+		return {}
+	end
+	if hl.reverse then
+		local resolved = vim.tbl_extend("force", {}, hl)
+		resolved.fg, resolved.bg = hl.bg, hl.fg
+		resolved.reverse = nil
+		return resolved
 	end
 	return hl
+end
+
+---@param color integer 24-bit RGB color
+---@return number luminance in [0, 1]
+local function color_luminance(color)
+	local r = math.floor(color / 0x10000) % 0x100
+	local g = math.floor(color / 0x100) % 0x100
+	local b = color % 0x100
+	return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+end
+
+---@param bg_int integer
+---@param fg_a integer?
+---@param fg_b integer?
+---@param default_dark integer
+---@param default_light integer
+---@return integer
+local function pick_contrasting_fg(bg_int, fg_a, fg_b, default_dark, default_light)
+	local bg_lum = color_luminance(bg_int)
+	if fg_a and fg_b then
+		return math.abs(color_luminance(fg_a) - bg_lum) >= math.abs(color_luminance(fg_b) - bg_lum) and fg_a or fg_b
+	end
+	if fg_a then
+		local diff = math.abs(color_luminance(fg_a) - bg_lum)
+		if diff >= 0.2 then
+			return fg_a
+		end
+	end
+	return bg_lum > 0.5 and default_dark or default_light
 end
 
 ---Finds the index of a value in a table.
@@ -234,15 +269,30 @@ M.generate_highlight = function(
 		return new_name
 	end
 	opts = opts or {}
-	local source_hl_fg = (extra_opts and extra_opts.use_bg_for_fg and M.get_highlight(source_fg).bg)
-		or M.get_highlight(source_fg).fg
-	local source_hl_bg = (extra_opts and extra_opts.use_fg_for_bg and M.get_highlight(source_bg).fg)
-		or M.get_highlight(source_bg).bg
-	local fallback_hl = M.get_highlight("Normal") -- Use Normal as default hlgroup if get_highlight returns nil
-	local fg = "#" .. string.format("%06x", source_hl_fg or fallback_hl.fg or 0xFFFFFF)
-	local bg = "#" .. string.format("%06x", source_hl_bg or fallback_hl.bg or 0x000000)
+	local source_hl_fg_info = M.get_highlight(source_fg)
+	local source_hl_bg_info = M.get_highlight(source_bg)
+	local source_hl_fg = (extra_opts and extra_opts.use_bg_for_fg and source_hl_fg_info.bg)
+		or source_hl_fg_info.fg
+	local source_hl_bg = (extra_opts and extra_opts.use_fg_for_bg and source_hl_bg_info.fg)
+		or source_hl_bg_info.bg
+	local fallback_hl = M.get_highlight("Normal")
+	local default_dark = 0x1c1c1c
+	local default_light = 0xdcd7ba
+	local default_bg = vim.o.background == "light" and 0xe4e4e4 or 0x1e1e2e
+	local bg_int = source_hl_bg or fallback_hl.bg or default_bg
+	local fg_int = source_hl_fg
+		or pick_contrasting_fg(bg_int, fallback_hl.fg, fallback_hl.bg, default_dark, default_light)
 
-	bg = M.alter_hex_color(bg, brightness_bg)
+	-- Darken light backgrounds instead of washing them out toward white
+	local effective_brightness_bg = brightness_bg
+	if color_luminance(bg_int) > 0.5 and brightness_bg > 0 then
+		effective_brightness_bg = -brightness_bg
+	end
+
+	local fg = "#" .. string.format("%06x", fg_int)
+	local bg = "#" .. string.format("%06x", bg_int)
+
+	bg = M.alter_hex_color(bg, effective_brightness_bg)
 	fg = M.alter_hex_color(fg, brightness_fg, math.floor(brightness_fg * 1.75))
 	suffix = suffix or ""
 	prefix = prefix or ""
@@ -253,6 +303,93 @@ M.generate_highlight = function(
 		states.cache.highlights[hl_group] = true
 	end
 	return hl_group
+end
+
+---@param candidates string[]
+---@param fallback_hex string
+---@return string
+local function first_fg_hex(candidates, fallback_hex)
+	for _, name in ipairs(candidates) do
+		local hl = M.get_highlight(name)
+		if hl.fg then
+			return string.format("#%06x", hl.fg)
+		end
+	end
+	return fallback_hex
+end
+
+---Defines custom UI highlight groups derived from the active colorscheme's standard groups.
+M.setup_highlights = function()
+	local normal_hl = M.get_highlight("Normal")
+	local statusline_hl = M.get_highlight("StatusLine")
+	local tabline_hl = M.get_highlight("TabLineFill")
+	local default_dark = 0x1c1c1c
+	local default_light = 0xdcd7ba
+	local default_bg = vim.o.background == "light" and 0xe4e4e4 or 0x1e1e2e
+
+	local bar_bg_int = statusline_hl.bg or normal_hl.bg or default_bg
+	local bar_fg_int = statusline_hl.fg
+		or pick_contrasting_fg(bar_bg_int, normal_hl.fg, normal_hl.bg, default_dark, default_light)
+	local bar_bg = string.format("#%06x", bar_bg_int)
+	local bar_fg = string.format("#%06x", bar_fg_int)
+	local bar_pill_bg = M.alter_hex_color(bar_bg, color_luminance(bar_bg_int) > 0.5 and 12 or -18)
+
+	local tab_bg_int = tabline_hl.bg or bar_bg_int
+	local tab_bg = string.format("#%06x", tab_bg_int)
+	local tab_count_bg = M.alter_hex_color(tab_bg, color_luminance(tab_bg_int) > 0.5 and -18 or 18)
+
+	local blue = first_fg_hex({ "Function", "Directory" }, "#7e9cd8")
+	local violet = first_fg_hex({ "Statement", "Keyword" }, "#957fb8")
+	local special = first_fg_hex({ "Special", "Operator" }, "#938aa9")
+	local yellow = first_fg_hex({ "DiagnosticWarn", "WarningMsg" }, "#ff9e3b")
+	local orange = first_fg_hex({ "Constant", "Number" }, "#ffa066")
+	local pink = first_fg_hex({ "PreProc", "Type" }, "#d27e99")
+	local red = first_fg_hex({ "DiagnosticError", "ErrorMsg" }, "#e46876")
+	local green = first_fg_hex({ "DiagnosticOk", "String", "DiffAdd" }, "#98bb6c")
+	local cyan = first_fg_hex({ "DiagnosticInfo", "Identifier" }, "#7fb4ca")
+	local aqua = first_fg_hex({ "Type", "Special", "Function" }, "#6a9589")
+
+	local groups = {
+		StatusLineHl = { fg = bar_fg, bg = bar_bg },
+		StatusLineNormalMode = { fg = bar_pill_bg, bg = blue, bold = true },
+		StatusLineVisualMode = { fg = bar_pill_bg, bg = violet, bold = true },
+		StatusLineOperatorMode = { fg = bar_pill_bg, bg = special, bold = true },
+		StatusLineTerminalMode = { fg = bar_pill_bg, bg = yellow, bold = true },
+		StatusLineReplaceMode = { fg = bar_pill_bg, bg = orange, bold = true },
+		StatusLineSelectMode = { fg = bar_pill_bg, bg = pink, bold = true },
+		StatusLineConfirmMode = { fg = bar_pill_bg, bg = cyan, bold = true },
+		StatusLineShellMode = { fg = bar_pill_bg, bg = red, bold = true },
+		StatusLineCommandMode = { fg = bar_pill_bg, bg = yellow, bold = true },
+		StatusLineInsertMode = { fg = bar_pill_bg, bg = cyan, bold = true },
+		StatusLineMode = { fg = bar_pill_bg, bg = blue, bold = true },
+
+		StatusLineCwdIcon = { fg = cyan, bg = bar_pill_bg },
+		StatusLineGitBranchIcon = { fg = pink, bg = bar_pill_bg },
+		StatusLineGitInsertions = { fg = green, bg = bar_pill_bg },
+		StatusLineGitDeletions = { fg = red, bg = bar_pill_bg },
+		StatusLineGitUptodate = { fg = green, bg = bar_pill_bg },
+		StatusLineModified = { fg = orange, bg = bar_bg },
+		StatusLineGitStaged = { fg = blue, bg = bar_bg },
+		StatusLineGitUntracked = { fg = orange, bg = bar_bg },
+		StatusLineFilePerc = { fg = green, bg = bar_bg },
+		StatusLineFilePercIcon = { fg = bar_pill_bg, bg = green },
+		StatusLineCursorPos = { fg = pink, bg = bar_bg },
+		StatusLineCursorIcon = { fg = bar_pill_bg, bg = pink },
+		StatusLineLspInfo = { fg = violet, bg = bar_bg },
+		StatusLineLspIcon = { fg = bar_pill_bg, bg = violet },
+		StatusLineSearchStatus = { fg = yellow, bg = bar_bg },
+
+		TabLineTabPageIcon = { fg = tab_bg, bg = aqua },
+		TabLineTabPageActive = { fg = tab_bg, bg = yellow },
+		TabLineOverflowIndicator = { fg = tab_bg, bg = orange },
+		TabLineOverflowCount = { fg = orange, bg = tab_count_bg },
+		TabLineJumpChar = { fg = tab_bg, bg = red, bold = true },
+	}
+
+	for name, hl_opts in pairs(groups) do
+		vim.api.nvim_set_hl(0, name, hl_opts)
+		states.cache.highlights[name] = true
+	end
 end
 
 ---@param timer uv.uv_timer_t|nil

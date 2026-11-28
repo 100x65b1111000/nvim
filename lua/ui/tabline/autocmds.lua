@@ -5,34 +5,17 @@ vim.api.nvim_create_autocmd(
 	{
 		group = tabline_augroup_buffers,
 		callback = function(args)
-			local utils = require("ui.tabline.utils")
-			local update_tabline_buffer_string = utils.update_tabline_buffer_string
-			local update_tabline_buffer_info = utils.update_tabline_buffer_info
-
-			if vim.bo[args.buf].buflisted then
-				update_tabline_buffer_info()
-				update_tabline_buffer_string()
-				vim.schedule(function()
-					vim.cmd.redrawtabline()
-				end)
+			if vim.bo[args.buf].buflisted or args.event == "BufUnload" or args.event == "VimResized" then
+				require("ui.tabline.utils").refresh_tabline()
 			end
 		end,
 	}
 )
 
 local tabline_augroup_tabpages = vim.api.nvim_create_augroup("TabLineTabPages", { clear = true })
-vim.api.nvim_create_autocmd({ "UIEnter", "TabEnter", "TabClosed", "TabNew" }, {
+vim.api.nvim_create_autocmd({ "TabEnter", "TabClosed", "TabNew" }, {
 	group = tabline_augroup_tabpages,
 	callback = function()
-		local utils = require("ui.tabline.utils")
-		local update_tabline_buffer_string = utils.update_tabline_buffer_string
-		local update_tabline_buffer_info = utils.update_tabline_buffer_info
-		local tabline_update_tabpages_info = utils.tabline_update_tabpages_info
-		tabline_update_tabpages_info()
-		update_tabline_buffer_info()
-		update_tabline_buffer_string()
-		vim.schedule(function()
-			vim.cmd.redrawtabline()
-		end)
+		require("ui.tabline.utils").refresh_tabline()
 	end,
 })

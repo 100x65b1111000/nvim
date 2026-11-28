@@ -35,7 +35,7 @@ function M.buf_status()
 		"StatusLineBufStatusSep",
 		{ use_bg_for_fg = true }
 	)
-	return { hl_group = hl, string = ro_string .. mo_string, right_sep_hl = sephl, show_right_sep = true }
+	return { hl_group = hl, string = ro_string .. mo_string, right_sep_hl = sephl, show_right_sep = true, trim_priority = 2 }
 end
 
 --- Display the current mode
@@ -45,12 +45,23 @@ function M.statusline_mode()
 	local mode_string = mode.name or ""
 	local mode_name = mode.mode_name or ""
 	local hl_string = "StatusLine" .. mode_name
-	local sephl = generate_highlight(hl_string, "StatusLine", {}, 25, 0, "", "", "StatusLineModeSep" .. mode_name)
+	local sephl = generate_highlight(
+		hl_string,
+		"StatusLine",
+		{},
+		25,
+		0,
+		"",
+		"",
+		"StatusLineModeSep" .. mode_name,
+		{ use_bg_for_fg = true }
+	)
 	return {
 		hl_group = hl_string,
 		string = mode_string,
 		right_sep_hl = sephl,
 		show_right_sep = true,
+		trim_priority = 0,
 	}
 end
 
@@ -65,7 +76,7 @@ M.buf_is_file = buf_is_file
 --- Display the filename
 ---@return StatusLineModuleFnTable
 function M.statusline_bufinfo()
-	local buf_hl = generate_highlight("Normal", "StatusLine", { italic = true }, 15, 0, "", "", "StatusLineBufname")
+	local buf_hl = generate_highlight("StatusLine", "StatusLine", { italic = true }, 15, 0, "", "", "StatusLineBufname")
 	local sephl = generate_highlight(
 		buf_hl,
 		"StatusLine",
@@ -77,7 +88,7 @@ function M.statusline_bufinfo()
 		"StatusLineBufNameSep",
 		{ use_bg_for_fg = true }
 	)
-	return { string = " %t ", hl_group = buf_hl, right_sep_hl = sephl, show_right_sep = true }
+	return { string = " %t ", hl_group = buf_hl, right_sep_hl = sephl, show_right_sep = true, trim_priority = 1 }
 end
 
 --- Display the filetype information about the buffers
@@ -97,38 +108,35 @@ M.statusline_filetype_info = function()
 		{ use_bg_for_fg = true }
 	)
 
+	local ft_hl = generate_highlight("StatusLine", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletype")
+
 	if not package.loaded["mini.icons"] then
 		return {
 			string = filetype,
-			hl_group = generate_highlight("Normal", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletype"),
+			hl_group = ft_hl,
 			icon = "  ",
-			icon_hl = "StatusLineFiletype",
-			show_right_sep = false,
-		}
-	end
-	if states.cache.filetype_icons[filetype_] then
-		local icon_hl = states.cache.filetype_icons[filetype_].icon_hl
-			or generate_highlight("Normal", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletypeIcon")
-		states.cache.filetype_icons[filetype_].icon_hl = icon_hl
-		return {
-			string = filetype,
-			hl_group = generate_highlight("Normal", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletype"),
-			icon = states.cache.filetype_icons[filetype_].icon,
-			icon_hl = icon_hl,
+			icon_hl = ft_hl,
 			right_sep_hl = sephl,
 			show_right_sep = true,
+			trim_priority = 5,
 		}
 	end
-	local icon, icon_hl = MiniIcons.get("filetype", filetype_)
-	icon = string.format(" %s ", icon)
-	icon_hl = generate_highlight(icon_hl, "StatusLine", {}, 10, 0, "StatusLine", "", nil)
-	states.cache.filetype_icons[filetype_] = { icon = icon, icon_hl = icon_hl }
+	if not states.cache.filetype_icons[filetype_] then
+		local icon, mini_hl = MiniIcons.get("filetype", filetype_)
+		states.cache.filetype_icons[filetype_] = { icon = string.format(" %s ", icon), source_hl = mini_hl }
+	end
+	local cached = states.cache.filetype_icons[filetype_]
+	local icon_hl = cached.source_hl
+		and generate_highlight(cached.source_hl, "StatusLine", {}, 10, 0, "StatusLine", "", nil)
+		or generate_highlight("StatusLine", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletypeIcon")
 	return {
 		string = filetype,
-		hl_group = generate_highlight("Normal", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletype"),
-		icon = icon,
+		hl_group = ft_hl,
+		icon = cached.icon,
 		icon_hl = icon_hl,
-		show_right_sep = false,
+		right_sep_hl = sephl,
+		show_right_sep = true,
+		trim_priority = 5,
 	}
 end
 
@@ -191,9 +199,13 @@ M.fetch_git_file_stat = function()
 		if not parent then
 			return
 		end
-		vim.system(git_argv(parent, { "status", "--short", "--porcelain", "--", file_path }), { text = true }, function(out)
-			set_buf_obj(bufnr, "statusline_git_stat_obj", out)
-		end)
+		vim.system(
+			git_argv(parent, { "status", "--short", "--porcelain", "--", file_path }),
+			{ text = true },
+			function(out)
+				set_buf_obj(bufnr, "statusline_git_stat_obj", out)
+			end
+		)
 	end)
 end
 
@@ -257,7 +269,7 @@ M.statusline_git_file_status = function()
 		git_status = "%#StatusLineGitUntracked# %*"
 	end
 
-	return { hl_group = "", string = git_status .. git_diff }
+	return { hl_group = "", string = git_status .. git_diff, trim_priority = 8 }
 end
 
 --- Fetch the git branch of the current file (if inside a git repo)
@@ -280,9 +292,15 @@ end
 M.statusline_root_dir = function()
 	local parent = fnamemodify(find_parent(expand("%:p")) or "", ":~")
 	if parent ~= "" then
-		return { hl_group = "StatusLine", string = parent, icon_hl = "StatusLineCwdIcon", icon = "  " }
+		return { hl_group = "StatusLine", string = parent, icon_hl = "StatusLineCwdIcon", icon = "  ", trim_priority = 10 }
 	end
-	return { hl_group = "StatusLine", string = fnamemodify(vim.uv.cwd() or "", ":~"), icon_hl = "StatusLineCwdIcon", icon = "  " }
+	return {
+		hl_group = "StatusLine",
+		string = fnamemodify(vim.uv.cwd() or "", ":~"),
+		icon_hl = "StatusLineCwdIcon",
+		icon = "  ",
+		trim_priority = 10,
+	}
 end
 
 --- Display the git branch for the current buffer ( if inside a git directory )
@@ -299,6 +317,7 @@ M.statusline_git_branch = function()
 		string = git_branch .. " ",
 		icon_hl = "StatusLineGitBranchIcon",
 		icon = "  ",
+		trim_priority = 9,
 	}
 end
 
@@ -409,6 +428,7 @@ M.statusline_cursor_pos = function()
 		icon = "  ",
 		icon_hl = "StatusLineCursorIcon",
 		reverse = true,
+		trim_priority = 4,
 	}
 end
 
@@ -421,6 +441,7 @@ M.statusline_file_percent = function()
 		icon = "   ",
 		icon_hl = "StatusLineFilePercIcon",
 		reverse = true,
+		trim_priority = 6,
 	}
 end
 
@@ -447,7 +468,7 @@ M.statusline_lsp_info = function()
 		if is_buf_lsp_loading() then
 			icon = string.format(" %s ", lsp_spinner[states.lsp_spinner_idx])
 		else
-			icon = "  "
+			icon = " ✓ "
 		end
 	end
 	return {
@@ -456,6 +477,7 @@ M.statusline_lsp_info = function()
 		icon = icon,
 		icon_hl = "StatusLineLspIcon",
 		reverse = true,
+		trim_priority = 7,
 	}
 end
 
@@ -521,7 +543,13 @@ M.statusline_search_status = function()
 	local icon_hl = generate_highlight("Identifier", "StatusLine", {}, 0, 0, nil, nil, "StatusLineSearchStatusIcon")
 
 	if search_count.incomplete == 1 then
-		return { icon = "  ", icon_hl = icon_hl, string = " [?/??] ", hl_group = "FoldEnd" }
+		return {
+			icon = "  ",
+			icon_hl = icon_hl,
+			string = " [?/??] ",
+			hl_group = "StatusLineSearchStatus",
+			trim_priority = 3,
+		}
 	end
 
 	if search_count.incomplete == 2 then
@@ -530,7 +558,8 @@ M.statusline_search_status = function()
 				icon = "  ",
 				icon_hl = icon_hl,
 				string = string.format(" [>%d/>%d] ", search_count.current, search_count.total),
-				hl_group = "FoldEnd",
+				hl_group = "StatusLineSearchStatus",
+				trim_priority = 3,
 			}
 		end
 		if search_count.total > search_count.maxcount then
@@ -538,7 +567,8 @@ M.statusline_search_status = function()
 				icon = "  ",
 				icon_hl = icon_hl,
 				string = string.format(" [%d/>%d] ", search_count.current, search_count.total),
-				hl_group = "FoldEnd",
+				hl_group = "StatusLineSearchStatus",
+				trim_priority = 3,
 			}
 		end
 	end
@@ -547,13 +577,14 @@ M.statusline_search_status = function()
 		icon = "  ",
 		icon_hl = icon_hl,
 		string = string.format(" [%d/%d] ", search_count.current, search_count.total),
-		hl_group = "FoldEnd",
+		hl_group = "StatusLineSearchStatus",
+		trim_priority = 3,
 	}
 end
 
 --- Display the diagnostic information
 M.statusline_diagnostics = function()
-	return { string = vim.b.statusline_diagnostic_info }
+	return { string = vim.b.statusline_diagnostic_info, trim_priority = 2 }
 end
 
 --- Initialize all the things needed to set the statusline
@@ -585,11 +616,13 @@ local function format_hl_string(hl_group)
 	return string.format("%%#%s#", hl_group)
 end
 
---- Converts the module information to string
+--- Evaluates each module in a section into rendered element entries with width and trim_priority
 ---@param module_type StatusLineModuleTypeConfig
-local function generate_module_string(module_type)
+---@param winid integer
+---@return { str: string, width: integer, trim_priority: integer, trimmed: boolean }[]
+local function build_section_elements(module_type, winid)
 	local modules = module_type.modules
-	local meta_table = {}
+	local elements = {}
 	for _, module in ipairs(modules) do
 		local module_info
 		local module_info_tbl = {}
@@ -636,25 +669,88 @@ local function generate_module_string(module_type)
 		table.insert(module_info_tbl, module_info.show_right_sep and module_type.separator.right or "")
 		table.insert(module_info_tbl, "%*")
 
-		table.insert(meta_table, table.concat(module_info_tbl))
+		local str = table.concat(module_info_tbl)
+		local width = str ~= "" and api.nvim_eval_statusline(str, { winid = winid }).width or 0
+		local trim_priority = module_info.trim_priority ~= nil and module_info.trim_priority or 1
+		table.insert(elements, { str = str, width = width, trim_priority = trim_priority, trimmed = false })
 	end
-	return table.concat(meta_table)
+	return elements
+end
+
+--- Marks highest-priority trimmable elements as trimmed until total width fits max_width
+---@param ranked_sections { rank: integer, elements: table[] }[]
+---@param max_width integer
+local function trim_elements(ranked_sections, max_width)
+	local total_width = 0
+	local candidates = {}
+	for _, section in ipairs(ranked_sections) do
+		for idx, el in ipairs(section.elements) do
+			total_width = total_width + el.width
+			if el.trim_priority > 0 and el.width > 0 then
+				table.insert(candidates, { el = el, rank = section.rank, idx = idx })
+			end
+		end
+	end
+
+	if total_width <= max_width then
+		return
+	end
+
+	table.sort(candidates, function(a, b)
+		if a.el.trim_priority ~= b.el.trim_priority then
+			return a.el.trim_priority > b.el.trim_priority
+		end
+		if a.rank ~= b.rank then
+			return a.rank < b.rank
+		end
+		return a.idx > b.idx
+	end)
+
+	for _, c in ipairs(candidates) do
+		if total_width <= max_width then
+			break
+		end
+		c.el.trimmed = true
+		total_width = total_width - c.el.width
+	end
+end
+
+---@param elements { str: string, trimmed: boolean }[]
+---@return string
+local function join_section(elements)
+	local out = {}
+	for _, el in ipairs(elements) do
+		if not el.trimmed then
+			table.insert(out, el.str)
+		end
+	end
+	return table.concat(out)
 end
 
 --- Meta function to set the statusline
 M.set_statusline = function()
 	local config = states.current_config
-	local left_modules_string = generate_module_string(config.left)
-	local middle_modules_string = generate_module_string(config.middle)
-	local right_modules_string = generate_module_string(config.right)
+	local winid = (vim.g.statusline_winid and vim.g.statusline_winid ~= 0) and vim.g.statusline_winid
+		or api.nvim_get_current_win()
+	local max_width = vim.o.laststatus == 3 and vim.o.columns or api.nvim_win_get_width(winid)
+
+	local left_elements = build_section_elements(config.left, winid)
+	local middle_elements = build_section_elements(config.middle, winid)
+	local right_elements = build_section_elements(config.right, winid)
+
+	trim_elements({
+		{ rank = 1, elements = middle_elements },
+		{ rank = 2, elements = right_elements },
+		{ rank = 3, elements = left_elements },
+	}, max_width)
 
 	states.cache.statusline_string = string.format(
 		"%s%s%s%s%s",
-		left_modules_string,
+		join_section(left_elements),
 		"%=%#StatusLine#",
-		middle_modules_string,
+		join_section(middle_elements),
 		"%=%#StatusLine#",
-		right_modules_string
+		join_section(right_elements)
 	)
 	return states.cache.statusline_string
 end

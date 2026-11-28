@@ -7,6 +7,10 @@ M.reset_cache = function(bufnr)
 	extmark_cache[bufnr] = nil
 end
 
+M.reset_all_caches = function()
+	extmark_cache = {}
+end
+
 ---@param str string?
 M.get_sign_type = function(str)
 	str = str or ""
