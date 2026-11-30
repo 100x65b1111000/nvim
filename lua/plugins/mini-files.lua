@@ -1,61 +1,11 @@
----@type LazySpec
-local P = {
-	"echasnovski/mini.files",
-	lazy = true,
-	-- enabled = false,
-}
--- Define the toggle function for mini.files
-function ToggleMiniFiles()
-	local MiniFiles = require("mini.files")
-	local file_path = vim.api.nvim_buf_get_name(vim.api.nvim_get_current_buf())
-	local buftype = vim.api.nvim_get_option_value("buftype", { buf = vim.api.nvim_get_current_buf() })
-	if buftype ~= "" or "" == file_path or not vim.uv.fs_stat(file_path) then
-		if "" ~= file_path then
-			file_path = vim.fn.fnamemodify(file_path, ":h")
-		else
-			file_path = vim.fn.getcwd(0)
-		end
+local configured = false
+
+local function ensure_setup()
+	if configured then
+		return
 	end
-	if not MiniFiles.close() then
-		MiniFiles.open(file_path)
-	end
-end
+	configured = true
 
-P.init = function()
-	vim.api.nvim_create_autocmd("BufEnter", {
-		group = vim.api.nvim_create_augroup("MiniFiles_start_with_directory", { clear = true }),
-		desc = "Start MiniFiles with directory",
-		once = true,
-		callback = function()
-			if package.loaded["mini.files"] then
-				return
-			else
-				local stats = vim.uv.fs_stat(vim.fn.argv(0))
-				if stats and stats.type == "directory" then
-					vim.defer_fn(function()
-						ToggleMiniFiles()
-					end, 1) -- prevent mini.files from losing focus
-				end
-			end
-		end,
-	})
-end
-
-P.dependencies = {
-	"echasnovski/mini.icons",
-}
-
-P.keys = {
-	{
-		"<leader>e",
-		function()
-			ToggleMiniFiles()
-		end,
-		desc = "Toggle mini-files explorer",
-	},
-}
-
-P.config = function()
 	local MiniFiles = require("mini.files")
 	MiniFiles.setup({
 		mappings = {
@@ -79,7 +29,7 @@ P.config = function()
 			-- Whether to delete permanently or move into module-specific trash
 			permanent_delete = false,
 			-- Whether to use for editing directories
-			use_as_default_explorer = false,
+			use_as_default_explorer = true,
 		},
 
 		-- Customization of explorer windows
@@ -165,4 +115,44 @@ P.config = function()
 	})
 end
 
-return P
+function ToggleMiniFiles()
+	ensure_setup()
+	local MiniFiles = require("mini.files")
+	local file_path = vim.api.nvim_buf_get_name(vim.api.nvim_get_current_buf())
+	local buftype = vim.api.nvim_get_option_value("buftype", { buf = vim.api.nvim_get_current_buf() })
+	if buftype ~= "" or "" == file_path or not vim.uv.fs_stat(file_path) then
+		if "" ~= file_path then
+			file_path = vim.fn.fnamemodify(file_path, ":h")
+		else
+			file_path = vim.fn.getcwd(0)
+		end
+	end
+	if not MiniFiles.close() then
+		MiniFiles.open(file_path)
+	end
+end
+
+vim.api.nvim_create_autocmd("UIEnter", {
+	group = vim.api.nvim_create_augroup("MiniFiles_start_with_directory", { clear = true }),
+	desc = "Start MiniFiles with directory",
+	once = true,
+	callback = function()
+		if package.loaded["mini.files"] then
+			return
+		end
+		local arg = vim.fn.argv(0)
+		local stats = arg ~= "" and vim.uv.fs_stat(arg) or nil
+		if not (stats and stats.type == "directory") then
+			return
+		end
+		vim.defer_fn(function()
+			if not package.loaded["mini.files"] then
+				ToggleMiniFiles()
+			end
+		end, 1) -- prevent mini.files from losing focus
+	end,
+})
+
+vim.keymap.set("n", "<leader>e", function()
+	ToggleMiniFiles()
+end, { desc = "Toggle mini-files explorer" })

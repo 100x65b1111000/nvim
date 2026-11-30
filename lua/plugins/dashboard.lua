@@ -1,26 +1,15 @@
-local P = {
-	"nvimdev/dashboard-nvim",
-	dependencies = {
-		"echasnovski/mini.icons",
-	},
-	-- event = "VimEnter",
-}
+local dashboard_headers = require("config.utils").dashboard_headers
+local dashboard_footers = require("config.utils").dashboard_footers
+local g = vim.g
+g.dashboard_custom_header = dashboard_headers.neovim_3
+local dashboard_footer_art = vim.deepcopy(dashboard_footers.cat2)
+local dashboard_footer_text = " " .. dashboard_footers.lyrics[math.random(#dashboard_footers.lyrics)] .. "  "
+table.insert(dashboard_footer_art, 1, "")
+table.insert(dashboard_footer_art, 2, dashboard_footer_text)
+table.insert(dashboard_footer_art, 3, "")
+g.dashboard_custom_footer = dashboard_footer_art
 
-P.init = function()
-	local dashboard_headers = require("config.utils").dashboard_headers
-	local dashboard_footers = require("config.utils").dashboard_footers
-	local g = vim.g
-	g.dashboard_custom_header = dashboard_headers.neovim_3
-	local dashboard_footer_art = vim.deepcopy(dashboard_footers.cat2)
-	local dashboard_footer_text = " " .. dashboard_footers.lyrics[math.random(#dashboard_footers.lyrics)] .. "  "
-	table.insert(dashboard_footer_art, 1, "")
-	table.insert(dashboard_footer_art, 2, dashboard_footer_text)
-	table.insert(dashboard_footer_art, 3, "")
-	g.dashboard_custom_footer = dashboard_footer_art
-end
-
-P.config = function()
-	require("dashboard").setup({
+require("dashboard").setup({
 		theme = "hyper",
 		disable_move = true,
 		shortcut_type = "letter",
@@ -33,7 +22,7 @@ P.config = function()
 			},
 			packages = { enable = true },
 			shortcut = {
-				{ desc = " Updates", group = "@boolean", key = "u", action = "Lazy update" },
+				{ desc = " Updates", group = "@boolean", key = "u", action = "packupdate" },
 				{
 					desc = "󰥨 Find",
 					group = "Number",
@@ -85,7 +74,4 @@ P.config = function()
 			winbar = true,
 		},
 		preview = {},
-	})
-end
-
-return P
+})

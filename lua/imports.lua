@@ -1,6 +1,6 @@
 require("core.opts")
 require("core.keymaps")
-require("lazy-config")
+require("pack")
 require("core.abbr")
 require("ui").setup({
 	enabled = true,

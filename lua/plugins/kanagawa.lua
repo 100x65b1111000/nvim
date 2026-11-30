@@ -1,11 +1,10 @@
-local P = {
-	"rebelot/kanagawa.nvim",
-	-- lazy = true
-}
-
-P.config = function()
-	---@type KanagawaConfig
-	require("kanagawa").setup({
+vim.api.nvim_create_autocmd("ColorSchemePre", {
+	group = vim.api.nvim_create_augroup("kanagawa_setup", { clear = true }),
+	pattern = "kanagawa*",
+	once = true,
+	callback = function()
+		---@type KanagawaConfig
+		require("kanagawa").setup({
 		undercurl = true,
 		commentStyle = { italic = true },
 		compile = false,
@@ -219,6 +218,5 @@ P.config = function()
 			}
 		end,
 	})
-	require("kanagawa").load("wave")
-end
-return P
+	end,
+})

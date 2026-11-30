@@ -1,23 +1,10 @@
-local P = {
-	"Saghen/blink.cmp",
-	cond = true,
-	event = { "InsertEnter" },
-	build = function()
-		require("blink.cmp").build():pwait()
-	end,
-}
-P.dependencies = {
-	"rafamadriz/friendly-snippets",
-	"L3MON4D3/LuaSnip",
-	"saghen/blink.lib",
-	"echasnovski/mini.icons",
-	-- { "Saghen/blink.compat", opts = { impersonate_nvim_cmp = true } },
-}
-
-P.config = function()
-	local cmp = require("blink.cmp")
-	local luasnip = require("luasnip")
-	cmp.setup({
+vim.api.nvim_create_autocmd("InsertEnter", {
+	group = vim.api.nvim_create_augroup("blink_cmp_setup", { clear = true }),
+	once = true,
+	callback = function()
+		local cmp = require("blink.cmp")
+		local luasnip = require("luasnip")
+		cmp.setup({
 		enabled = function()
 			local bt = vim.bo.buftype
 			return bt ~= "nofile" and bt ~= "prompt"
@@ -127,7 +114,7 @@ P.config = function()
 				enabled = true,
 				min_width = 15,
 				max_height = 10,
-				border = "none",
+				border = "single",
 				winblend = 0,
 				winhighlight = "Normal:BlinkCmpMenu,FloatBorder:BlinkCmpMenuBorder,CursorLine:BlinkCmpMenuSelection,Search:None",
 				scrollbar = true,
@@ -531,6 +518,5 @@ P.config = function()
 			},
 		},
 	})
-end
-
-return P
+	end,
+})

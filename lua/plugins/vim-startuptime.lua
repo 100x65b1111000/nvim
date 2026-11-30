@@ -1,7 +1,1 @@
----@type LazyPluginSpec
-local M = {
-	"dstein64/vim-startuptime",
-	cmd = "StartupTime"
-}
-
-return M
+-- Managed via vim.pack; plugin/startuptime.vim defines :StartupTime on demand.

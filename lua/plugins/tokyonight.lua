@@ -1,13 +1,9 @@
-local P = {
-	"folke/tokyonight.nvim",
-	enabled = true,
-	-- priority = 1000,
-	lazy = true,
-}
-
--- P.opts =
-P.config = function()
-	require("tokyonight").setup({
+vim.api.nvim_create_autocmd("ColorSchemePre", {
+	group = vim.api.nvim_create_augroup("tokyonight_setup", { clear = true }),
+	pattern = "tokyonight*",
+	once = true,
+	callback = function()
+		require("tokyonight").setup({
 		style = "moon",
 		light_style = "storm",
 		transparent = false,
@@ -291,6 +287,5 @@ P.config = function()
 		end,
 	})
 	-- require("tokyonight").load()
-end
-
-return P
+	end,
+})

@@ -132,7 +132,7 @@ function _G.custom_foldtext()
 	return result
 end
 
-opt.fillchars = "fold: "
+opt.fillchars = "fold:|"
 opt.foldtext = "v:lua.custom_foldtext()"
 
 for _, plugin in pairs({
@@ -146,6 +146,12 @@ for _, plugin in pairs({
 	"rrhelper",
 	"spellfile_plugin",
 	"matchit",
+	"nvim_dir_plugin",
+	"gzip",
+	"matchparen",
+	"tarPlugin",
+	"tutor_mode_plugin",
+	"nvim_zip_plugin",
 }) do
 	g["loaded_" .. plugin] = 1
 end

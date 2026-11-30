@@ -1,10 +1,11 @@
-local P = {
-	"stevearc/conform.nvim",
-	lazy = true,
-}
+local configured = false
 
-P.opts = function()
-	return {
+local function ensure_setup()
+	if configured then
+		return
+	end
+	configured = true
+	require("conform").setup({
 		formatters_by_ft = {
 			lua = { "stylua" },
 			python = { "ruff_format" },
@@ -23,16 +24,19 @@ P.opts = function()
 			end
 		end,
 		formatters = { shfmt = { prepend_args = { "-i", "4" } } },
-	}
+	})
 end
 
-P.init = function()
-	-- vim.o.formatexpt = "v:lua.require'conform'.formatexpr()"
-	vim.api.nvim_create_user_command("FormatToggle", function()
-		vim.g.autoformat_enabled = not vim.g.autoformat_enabled
-		local status = vim.g.autoformat_enabled and "Enabled" or "Disabled"
-		vim.notify("Autoformat " .. status, vim.log.levels.INFO, { title = "Conform" })
-	end, { desc = "Toggle Autoformat" })
-end
+vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
+	group = vim.api.nvim_create_augroup("conform_setup", { clear = true }),
+	once = true,
+	callback = ensure_setup,
+})
 
-return P
+-- vim.o.formatexpt = "v:lua.require'conform'.formatexpr()"
+vim.api.nvim_create_user_command("FormatToggle", function()
+	ensure_setup()
+	vim.g.autoformat_enabled = not vim.g.autoformat_enabled
+	local status = vim.g.autoformat_enabled and "Enabled" or "Disabled"
+	vim.notify("Autoformat " .. status, vim.log.levels.INFO, { title = "Conform" })
+end, { desc = "Toggle Autoformat" })

@@ -13,9 +13,9 @@ vim.lsp.config("lua_ls", {
 				checkThirdParty = false,
 				library = {
 					vim.env.VIMRUNTIME .. "/lua",
-					vim.fn.stdpath("data") .. "/lazy/lazy.nvim/lua/lazy",
 					"${3rd}/luv/library",
 					"/usr/share/hypr/stubs/hl.meta.lua",
+					vim.uv.os_homedir() .. "/.config/scroll/scroll.lua"
 				},
 			},
 			completion = {

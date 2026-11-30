@@ -1,6 +1,1 @@
-local P = {
-	"j-hui/fidget.nvim",
-	version = "*"
-}
-
-return P
+-- Managed via vim.pack (version = "*"); no setup() call was configured.

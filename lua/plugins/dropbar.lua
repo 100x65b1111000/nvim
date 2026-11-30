@@ -1,21 +1,11 @@
-local P = {
-	"Bekaboo/dropbar.nvim",
-	event = { "BufReadPost", "BufNewFile" },
-	dependencies = {
-		-- 'nvim-telescope/telescope-fzf-native.nvim',
-	},
-	config = function()
-		local dropbar_api = require("dropbar.api")
-		require("dropbar").setup({
-			-- bar = {
-			-- 	update_events = {
-			-- 		buf = { "FileChangedShellPost", "TextChanged", "ModeChanged" },
-			-- 	},
-			-- },
-		})
-		vim.keymap.set("n", "<leader>;", dropbar_api.pick, { desc = "Pick symbols from Winbar" })
-		-- vim.ui.select = require('dropbar.utils.menu').select
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
+	group = vim.api.nvim_create_augroup("dropbar_setup", { clear = true }),
+	once = true,
+	callback = function()
+		require("dropbar").setup({})
 	end,
-}
+})
 
-return P
+vim.keymap.set("n", "<leader>;", function()
+	require("dropbar.api").pick()
+end, { desc = "Pick symbols from Winbar" })

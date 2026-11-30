@@ -1,7 +1,7 @@
-local P = { 
-	"lewis6991/gitsigns.nvim",
-	event = "BufReadPost",
-	config = function()
+vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
+	group = vim.api.nvim_create_augroup("gitsigns_setup", { clear = true }),
+	once = true,
+	callback = function()
 		require("gitsigns").setup({
 			signs = {
 				add = { text = "┃" },
@@ -23,6 +23,4 @@ local P = {
 			watch_gitdir = { follow_files = true },
 		})
 	end,
-}
-
-return P
+})

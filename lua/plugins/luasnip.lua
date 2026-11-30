@@ -1,9 +1,8 @@
-local M = {
-	"L3MON4D3/LuaSnip",
-	lazy = true,
-	build = "make install_jsregexp",
-	opts = function()
-		require('snippets')
+vim.api.nvim_create_autocmd("InsertEnter", {
+	group = vim.api.nvim_create_augroup("luasnip_setup", { clear = true }),
+	once = true,
+	callback = function()
+		require("snippets")
 		local types = require("luasnip.util.types")
 		vim.keymap.set({ "i", "s" }, "<Tab>", function()
 			if require("luasnip").expandable() then
@@ -12,7 +11,7 @@ local M = {
 				vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Tab>", true, true, true), "n", true)
 			end
 		end)
-		return {
+		require("luasnip").setup({
 			history = true,
 			update_events = { "TextChanged", "TextChangedI" },
 			enable_autosnippets = true,
@@ -23,8 +22,6 @@ local M = {
 					},
 				},
 			},
-		}
+		})
 	end,
-}
-
-return M
+})
