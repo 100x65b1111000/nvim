@@ -1,6 +1,7 @@
-vim.api.nvim_create_user_command("ShowkeysToggle", function()
-	vim.api.nvim_del_user_command("ShowkeysToggle")
-	require("showkeys").setup({
+return {
+	"nvzone/showkeys",
+	cmd = "ShowkeysToggle",
+	opts = {
 		-- :h nvim_open_win params
 		winopts = {
 			focusable = false,
@@ -33,6 +34,5 @@ vim.api.nvim_create_user_command("ShowkeysToggle", function()
 			["<M>"] = "Alt",
 			["<C>"] = "Ctrl",
 		},
-	})
-	vim.cmd("ShowkeysToggle")
-end, {})
+	},
+}

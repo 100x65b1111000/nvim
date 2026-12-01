@@ -1,15 +1,8 @@
-local configured = false
-
-local function ensure_setup()
-	if configured then
-		return
-	end
-	configured = true
-
+local function setup_mini_files()
 	local MiniFiles = require("mini.files")
 	MiniFiles.setup({
 		mappings = {
-			close = "q",
+			close = "<Esc>",
 			go_in = "L",
 			go_in_plus = "l",
 			go_out = "H",
@@ -43,7 +36,7 @@ local function ensure_setup()
 			-- Width of non-focused window
 			width_nofocus = 20,
 			-- Width of preview window
-			width_preview = 100,
+			width_preview = 50,
 		},
 	})
 
@@ -108,6 +101,7 @@ local function ensure_setup()
 
 			-- Customize window-local settings
 			vim.wo[win_id].relativenumber = true
+			vim.wo[win_id].number = true
 			local config = vim.api.nvim_win_get_config(win_id)
 			config.border, config.title_pos = "single", "center"
 			vim.api.nvim_win_set_config(win_id, config)
@@ -130,7 +124,6 @@ local function resolve_terminal_cwd(buf)
 end
 
 function ToggleMiniFiles()
-	ensure_setup()
 	local MiniFiles = require("mini.files")
 	local cur_win = vim.api.nvim_get_current_win()
 	local cur_buf = vim.api.nvim_get_current_buf()
@@ -160,31 +153,43 @@ function ToggleMiniFiles()
 	end
 end
 
-vim.api.nvim_create_autocmd("UIEnter", {
-	group = vim.api.nvim_create_augroup("MiniFiles_start_with_directory", { clear = true }),
-	desc = "Start MiniFiles with directory",
-	once = true,
-	callback = function()
-		if package.loaded["mini.files"] then
-			return
-		end
-		local arg = vim.fn.argv(0)
-		local stats = arg ~= "" and vim.uv.fs_stat(arg) or nil
-		if not (stats and stats.type == "directory") then
-			return
-		end
-		vim.defer_fn(function()
-			if not package.loaded["mini.files"] then
-				local dir_buf = vim.api.nvim_get_current_buf()
+return {
+	"echasnovski/mini.files",
+	keys = {
+		{
+			"<leader>e",
+			function()
 				ToggleMiniFiles()
-				if vim.api.nvim_buf_is_valid(dir_buf) then
-					vim.bo[dir_buf].buflisted = false
+			end,
+			desc = "Toggle mini-files explorer",
+		},
+	},
+	init = function()
+		vim.api.nvim_create_autocmd("UIEnter", {
+			group = vim.api.nvim_create_augroup("MiniFiles_start_with_directory", { clear = true }),
+			desc = "Start MiniFiles with directory",
+			once = true,
+			callback = function()
+				if package.loaded["mini.files"] then
+					return
 				end
-			end
-		end, 1) -- prevent mini.files from losing focus
+				local arg = vim.fn.argv(0)
+				local stats = arg ~= "" and vim.uv.fs_stat(arg) or nil
+				if not (stats and stats.type == "directory") then
+					return
+				end
+				vim.defer_fn(function()
+					if not package.loaded["mini.files"] then
+						local dir_buf = vim.api.nvim_get_current_buf()
+						require("core.pack").load("mini.files", "directory arg")
+						ToggleMiniFiles()
+						if vim.api.nvim_buf_is_valid(dir_buf) then
+							vim.bo[dir_buf].buflisted = false
+						end
+					end
+				end, 1) -- prevent mini.files from losing focus
+			end,
+		})
 	end,
-})
-
-vim.keymap.set("n", "<leader>e", function()
-	ToggleMiniFiles()
-end, { desc = "Toggle mini-files explorer" })
+	config = setup_mini_files,
+}

@@ -1,7 +1,9 @@
-vim.api.nvim_create_autocmd("InsertEnter", {
-	group = vim.api.nvim_create_augroup("luasnip_setup", { clear = true }),
-	once = true,
-	callback = function()
+return {
+	"L3MON4D3/LuaSnip",
+	event = "InsertEnter",
+	dependencies = { "rafamadriz/friendly-snippets" },
+	build = "make install_jsregexp",
+	config = function()
 		require("snippets")
 		local types = require("luasnip.util.types")
 		vim.keymap.set({ "i", "s" }, "<Tab>", function()
@@ -24,4 +26,4 @@ vim.api.nvim_create_autocmd("InsertEnter", {
 			},
 		})
 	end,
-})
+}

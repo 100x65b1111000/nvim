@@ -1,1 +1,4 @@
--- Managed via vim.pack; plugin/startuptime.vim defines :StartupTime on demand.
+return {
+	"dstein64/vim-startuptime",
+	cmd = "StartupTime",
+}

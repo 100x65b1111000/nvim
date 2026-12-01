@@ -1,42 +1,34 @@
-local configured = false
+return {
+	"stevearc/conform.nvim",
+	event = { "BufReadPre", "BufNewFile" },
+	cmd = "FormatToggle",
+	config = function()
+		require("conform").setup({
+			formatters_by_ft = {
+				lua = { "stylua" },
+				python = { "ruff_format" },
+				cpp = { "clang-format" },
+				css = { "prettier" },
+				json = { "prettier" },
+				sh = { "shfmt" },
+				bash = { "shfmt" },
+			},
+			default_format_opts = {
+				lsp_format = "fallback",
+			},
+			format_on_save = function()
+				if vim.g.autoformat_enabled then
+					return { timeout_ms = 500, lsp_format = "fallback" }
+				end
+			end,
+			formatters = { shfmt = { prepend_args = { "-i", "4" } } },
+		})
 
-local function ensure_setup()
-	if configured then
-		return
-	end
-	configured = true
-	require("conform").setup({
-		formatters_by_ft = {
-			lua = { "stylua" },
-			python = { "ruff_format" },
-			cpp = { "clang-format" },
-			css = { "prettier" },
-			json = { "prettier" },
-			sh = { "shfmt" },
-			bash = { "shfmt" },
-		},
-		default_format_opts = {
-			lsp_format = "fallback",
-		},
-		format_on_save = function()
-			if vim.g.autoformat_enabled then
-				return { timeout_ms = 500, lsp_format = "fallback" }
-			end
-		end,
-		formatters = { shfmt = { prepend_args = { "-i", "4" } } },
-	})
-end
-
-vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
-	group = vim.api.nvim_create_augroup("conform_setup", { clear = true }),
-	once = true,
-	callback = ensure_setup,
-})
-
--- vim.o.formatexpt = "v:lua.require'conform'.formatexpr()"
-vim.api.nvim_create_user_command("FormatToggle", function()
-	ensure_setup()
-	vim.g.autoformat_enabled = not vim.g.autoformat_enabled
-	local status = vim.g.autoformat_enabled and "Enabled" or "Disabled"
-	vim.notify("Autoformat " .. status, vim.log.levels.INFO, { title = "Conform" })
-end, { desc = "Toggle Autoformat" })
+		-- vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+		vim.api.nvim_create_user_command("FormatToggle", function()
+			vim.g.autoformat_enabled = not vim.g.autoformat_enabled
+			local status = vim.g.autoformat_enabled and "Enabled" or "Disabled"
+			vim.notify("Autoformat " .. status, vim.log.levels.INFO, { title = "Conform" })
+		end, { desc = "Toggle Autoformat" })
+	end,
+}

@@ -1,10 +1,9 @@
-vim.api.nvim_create_autocmd("ColorSchemePre", {
-	group = vim.api.nvim_create_augroup("tokyonight_setup", { clear = true }),
-	pattern = "tokyonight*",
-	once = true,
-	callback = function()
+return {
+	"folke/tokyonight.nvim",
+	priority = 1000,
+	config = function()
 		require("tokyonight").setup({
-		style = "moon",
+		style = "night",
 		light_style = "storm",
 		transparent = false,
 		undercurl = false,
@@ -284,8 +283,16 @@ vim.api.nvim_create_autocmd("ColorSchemePre", {
 				fg = c.purple,
 				bg = c.none,
 			}
+			hl.Pmenu = {
+				fg = c.fg,
+				bg =c.bg_dark1
+			}
+			hl.PmenuBorder = {
+				fg = c.bg_dark1,
+				bg = c.bg_dark1
+			}
 		end,
 	})
-	-- require("tokyonight").load()
+		vim.cmd.colorscheme("tokyonight-night")
 	end,
-})
+}

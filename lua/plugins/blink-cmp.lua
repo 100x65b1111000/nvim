@@ -1,7 +1,18 @@
-vim.api.nvim_create_autocmd("InsertEnter", {
-	group = vim.api.nvim_create_augroup("blink_cmp_setup", { clear = true }),
-	once = true,
-	callback = function()
+return {
+	"Saghen/blink.cmp",
+	event = "InsertEnter",
+	dependencies = {
+		"saghen/blink.lib",
+		"LuaSnip",
+	},
+	build = function()
+		local pack = require("core.pack")
+		pack.packadd("blink.lib")
+		pack.packadd("blink.cmp")
+		require("blink.cmp").build():pwait()
+	end,
+	config = function()
+		require("core.pack").packadd("nvim-highlight-colors")
 		local cmp = require("blink.cmp")
 		local luasnip = require("luasnip")
 		cmp.setup({
@@ -114,7 +125,7 @@ vim.api.nvim_create_autocmd("InsertEnter", {
 				enabled = true,
 				min_width = 15,
 				max_height = 10,
-				border = "single",
+				border = 'none',
 				winblend = 0,
 				winhighlight = "Normal:BlinkCmpMenu,FloatBorder:BlinkCmpMenuBorder,CursorLine:BlinkCmpMenuSelection,Search:None",
 				scrollbar = true,
@@ -519,4 +530,4 @@ vim.api.nvim_create_autocmd("InsertEnter", {
 		},
 	})
 	end,
-})
+}

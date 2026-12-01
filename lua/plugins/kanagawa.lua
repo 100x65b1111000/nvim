@@ -1,8 +1,7 @@
-vim.api.nvim_create_autocmd("ColorSchemePre", {
-	group = vim.api.nvim_create_augroup("kanagawa_setup", { clear = true }),
-	pattern = "kanagawa*",
-	once = true,
-	callback = function()
+return {
+	"rebelot/kanagawa.nvim",
+	colorscheme = "kanagawa*",
+	config = function()
 		---@type KanagawaConfig
 		require("kanagawa").setup({
 		undercurl = true,
@@ -219,4 +218,5 @@ vim.api.nvim_create_autocmd("ColorSchemePre", {
 		end,
 	})
 	end,
-})
+}
+-- vim.cmd [[ colorscheme kanagawa ]]

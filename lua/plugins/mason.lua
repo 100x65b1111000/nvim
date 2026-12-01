@@ -1,6 +1,10 @@
-vim.api.nvim_create_user_command("Mason", function()
-	vim.api.nvim_del_user_command("Mason")
-	require("mason").setup({
+return {
+	"williamboman/mason.nvim",
+	cmd = "Mason",
+	keys = {
+		{ "<leader>M", "<cmd>Mason<CR>", desc = "Launch Mason" },
+	},
+	opts = {
 		PATH = "append",
 		ui = {
 			check_outdated_packages_on_open = true,
@@ -13,8 +17,5 @@ vim.api.nvim_create_user_command("Mason", function()
 				package_uninstalled = "󰚌 ",
 			},
 		},
-	})
-	vim.cmd("Mason")
-end, { desc = "Launch Mason" })
-
-vim.keymap.set("n", "<leader>M", "<cmd>Mason<CR>", { desc = "Launch Mason" })
+	},
+}
