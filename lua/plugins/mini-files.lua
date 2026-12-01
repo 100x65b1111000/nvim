@@ -115,19 +115,47 @@ local function ensure_setup()
 	})
 end
 
+local function resolve_terminal_cwd(buf)
+	local chan = vim.bo[buf].channel
+	if chan and chan > 0 then
+		local ok, pid = pcall(vim.fn.jobpid, chan)
+		if ok and pid and pid > 0 then
+			local cwd = vim.uv.fs_readlink("/proc/" .. pid .. "/cwd")
+			if cwd and vim.uv.fs_stat(cwd) then
+				return cwd
+			end
+		end
+	end
+	return vim.fn.getcwd(0)
+end
+
 function ToggleMiniFiles()
 	ensure_setup()
 	local MiniFiles = require("mini.files")
-	local file_path = vim.api.nvim_buf_get_name(vim.api.nvim_get_current_buf())
-	local buftype = vim.api.nvim_get_option_value("buftype", { buf = vim.api.nvim_get_current_buf() })
-	if buftype ~= "" or "" == file_path or not vim.uv.fs_stat(file_path) then
-		if "" ~= file_path then
-			file_path = vim.fn.fnamemodify(file_path, ":h")
+	local cur_win = vim.api.nvim_get_current_win()
+	local cur_buf = vim.api.nvim_get_current_buf()
+	local file_path = vim.api.nvim_buf_get_name(cur_buf)
+	local buftype = vim.bo[cur_buf].buftype
+	if buftype == "terminal" then
+		file_path = resolve_terminal_cwd(cur_buf)
+	elseif buftype ~= "" or file_path == "" or not vim.uv.fs_stat(file_path) then
+		local parent = file_path ~= "" and vim.fn.fnamemodify(file_path, ":h") or ""
+		if parent ~= "" and vim.uv.fs_stat(parent) then
+			file_path = parent
 		else
 			file_path = vim.fn.getcwd(0)
 		end
 	end
 	if not MiniFiles.close() then
+		if vim.wo[cur_win].winfixbuf then
+			if vim.g.ui_terminal_enabled then
+				require("ui.terminal.utils").hide_float()
+			end
+			local normal_win = require("ui.utils").find_normal_window(true)
+			if normal_win then
+				vim.api.nvim_set_current_win(normal_win)
+			end
+		end
 		MiniFiles.open(file_path)
 	end
 end
@@ -147,7 +175,11 @@ vim.api.nvim_create_autocmd("UIEnter", {
 		end
 		vim.defer_fn(function()
 			if not package.loaded["mini.files"] then
+				local dir_buf = vim.api.nvim_get_current_buf()
 				ToggleMiniFiles()
+				if vim.api.nvim_buf_is_valid(dir_buf) then
+					vim.bo[dir_buf].buflisted = false
+				end
 			end
 		end, 1) -- prevent mini.files from losing focus
 	end,

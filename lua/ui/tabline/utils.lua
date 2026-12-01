@@ -165,6 +165,24 @@ _G.tabline_click_buffer_callback = function(bufnr)
 		return
 	end
 
+	if vim.wo.winfixbuf then
+		if vim.g.ui_terminal_enabled then
+			require("ui.terminal.utils").hide_float()
+		end
+		local target_win
+		for _, w in ipairs(fn.win_findbuf(bufnr)) do
+			if api.nvim_win_get_config(w).relative == "" and not vim.wo[w].winfixbuf then
+				target_win = w
+				break
+			end
+		end
+		target_win = target_win or utils.find_normal_window(true)
+		if target_win then
+			api.nvim_set_current_win(target_win)
+			vim.cmd.stopinsert()
+		end
+	end
+
 	vim.cmd(string.format("buffer %s", bufnr))
 end
 
@@ -357,6 +375,7 @@ _G.tabline_close_button_callback = function(bufnr)
 	end
 	schedule(function()
 		if api.nvim_buf_is_valid(bufnr) then
+			utils.replace_win_buf(bufnr)
 			vim.lsp.inlay_hint.enable(false, { bufnr = bufnr }) -- disable inlay hints prior deleting the buffer
 			nvim_buf_delete(bufnr, { force = force })
 		end

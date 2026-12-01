@@ -26,7 +26,17 @@ imap("[]", "[]<left>", { desc = "Enter into square brackets" })
 imap('""', '""<left>', { desc = "Enter into double quotes" })
 imap("''", "''<left>", { desc = "Enter into single quotes" })
 imap("``", "``<left>", { desc = "Enter into backticks" })
-map({ "n", "v" }, "<leader>bd", "<cmd>bdelete<CR>", { desc = "Delete buffer" })
+map({ "n", "v" }, "<leader>bd", function()
+	local buf = vim.api.nvim_get_current_buf()
+	if vim.bo[buf].modified then
+		vim.cmd("bdelete")
+		return
+	end
+	require("ui.utils").replace_win_buf(buf)
+	if vim.api.nvim_buf_is_valid(buf) then
+		vim.cmd("silent! bdelete " .. buf)
+	end
+end, { desc = "Delete buffer" })
 map({ "n", "v" }, "<leader>bb", "<cmd>b#<CR>", { desc = "Switch with previous buffer" })
 map({ "n", "v" }, "<leader>bp", "<cmd>buffers<CR>", { desc = "List buffers" })
 
@@ -57,43 +67,6 @@ end
 
 nmap("<leader>hv", ":vert help ", { desc = "Open help (vertical split)" })
 nmap("<leader>hh", ":help ", { desc = "Open help (horizontal split)" })
-
-local function open_terminal(cmd)
-	local name = vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) or ""
-	local dir = name ~= "" and (vim.fn.isdirectory(name) == 1 and name or vim.fn.fnamemodify(name, ":p:h")) or ""
-	if dir == "" or vim.fn.isdirectory(dir) == 0 then
-		dir = vim.fn.getcwd()
-	end
-	if cmd then
-		vim.cmd(cmd)
-	else
-		local width = math.floor(vim.o.columns * 0.4)
-		local height = math.floor(vim.o.lines * 0.4)
-		local buf = vim.api.nvim_create_buf(false, true)
-		vim.api.nvim_open_win(buf, true, {
-			relative = "editor",
-			width = width,
-			height = height,
-			col = math.floor((vim.o.columns - width) / 2),
-			row = math.floor((vim.o.lines - height) / 2),
-			style = "minimal",
-			border = "single",
-		})
-	end
-	vim.fn.jobstart(vim.o.shell, { term = true, cwd = dir })
-	vim.cmd.startinsert()
-end
-
-nmap("<leader>th", function()
-	open_terminal("belowright new")
-end, { desc = "Open terminal (horizontal split)" })
-nmap("<leader>tv", function()
-	open_terminal("belowright vnew")
-end, { desc = "Open terminal (vertical split)" })
-nmap("<leader>tf", function()
-	open_terminal()
-end, { desc = "Open terminal (float)" })
-map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
 nmap("<c-s-R>", "<cmd>restart<CR>", { desc = "Restart Neovim" })
 nmap("<c-j>", "<cmd>m .+1<CR>==")
 nmap("<c-k>", "<cmd>m .-2<CR>==")

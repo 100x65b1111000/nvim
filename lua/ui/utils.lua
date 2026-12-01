@@ -350,6 +350,8 @@ M.setup_highlights = function()
 	local aqua = first_fg_hex({ "Type", "Special", "Function" }, "#6a9589")
 
 	local groups = {
+		StatusLineTerm = { link = "StatusLine" },
+		StatusLineTermNC = { link = "StatusLineNC" },
 		StatusLineHl = { fg = bar_fg, bg = bar_bg },
 		StatusLineNormalMode = { fg = bar_pill_bg, bg = blue, bold = true },
 		StatusLineVisualMode = { fg = bar_pill_bg, bg = violet, bold = true },
@@ -411,6 +413,80 @@ M.timer_fn = function(timer, timeout, callback)
 		vim.schedule(callback)
 	end)
 	return timer
+end
+
+local function is_valid_normal_buf(buf, exclude)
+	if buf == exclude or not vim.api.nvim_buf_is_valid(buf) then
+		return false
+	end
+	if not vim.bo[buf].buflisted or vim.bo[buf].buftype ~= "" then
+		return false
+	end
+	local name = vim.api.nvim_buf_get_name(buf)
+	return name ~= "" and vim.fn.isdirectory(name) == 0
+end
+
+---Replaces any non-fixed windows displaying `bufnr` with the alternate or another listed normal buffer.
+---@param bufnr integer
+M.replace_win_buf = function(bufnr)
+	local wins = vim.fn.win_findbuf(bufnr)
+	if #wins == 0 then
+		return
+	end
+
+	local replacement
+	local alt = vim.fn.bufnr("#")
+	if is_valid_normal_buf(alt, bufnr) then
+		replacement = alt
+	else
+		local best
+		for _, b in ipairs(vim.api.nvim_list_bufs()) do
+			if is_valid_normal_buf(b, bufnr) then
+				best = b
+				if b < bufnr then
+					replacement = b
+				end
+			end
+		end
+		replacement = replacement or best
+	end
+
+	if not replacement then
+		replacement = vim.api.nvim_create_buf(true, false)
+	end
+
+	for _, win in ipairs(wins) do
+		if vim.api.nvim_win_is_valid(win) and not vim.wo[win].winfixbuf then
+			vim.api.nvim_win_set_buf(win, replacement)
+		end
+	end
+end
+
+---Finds a non-floating, non-winfixbuf window in the current tabpage, optionally splitting one if none exists.
+---@param create_if_missing? boolean
+---@return integer|nil
+M.find_normal_window = function(create_if_missing)
+	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+		local cfg = vim.api.nvim_win_get_config(win)
+		if cfg.relative == "" and not vim.wo[win].winfixbuf then
+			return win
+		end
+	end
+	if not create_if_missing then
+		return nil
+	end
+	local cur_win = vim.api.nvim_get_current_win()
+	if vim.api.nvim_win_get_config(cur_win).relative ~= "" then
+		return nil
+	end
+	vim.cmd("aboveleft split")
+	local new_win = vim.api.nvim_get_current_win()
+	vim.wo[new_win].winfixbuf = false
+	vim.wo[new_win].winbar = ""
+	vim.wo[new_win].number = vim.o.number
+	vim.wo[new_win].relativenumber = vim.o.relativenumber
+	vim.api.nvim_win_set_buf(new_win, vim.api.nvim_create_buf(true, false))
+	return new_win
 end
 
 return M

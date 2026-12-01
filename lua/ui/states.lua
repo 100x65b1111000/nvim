@@ -231,4 +231,29 @@ M.statusline_states.lsp_progress = {}
 M.statusline_states.lsp_spinner_idx = 1
 M.statusline_states.lsp_spinner_timer = nil
 
+--- *** Terminal Cache ***
+M.terminal_states = {
+	default_config = {
+		enabled = true,
+		split_height = 15,
+		vsplit_width = 60,
+		float_width = 0.6,
+		float_height = 0.5,
+	},
+	active_config = nil,
+	win = nil,
+	mode = nil,
+	last_mode = "horizontal",
+	active_buf = nil,
+	terms = {},
+	cache = {
+		highlights = M.cache.highlights,
+	},
+	icons = {
+		term = "  ",
+		close = "  ",
+		separator = "▎",
+	},
+}
+
 return M
