@@ -133,7 +133,7 @@ function _G.custom_foldtext()
 	return result
 end
 
-opt.fillchars = "fold:|"
+opt.fillchars = "fold: "
 opt.foldtext = "v:lua.custom_foldtext()"
 
 for _, plugin in pairs({

@@ -16,7 +16,6 @@ local generate_highlight = utils.generate_highlight
 local find_index = utils.find_index
 local fnamemodify = fn.fnamemodify
 local schedule = vim.schedule
-
 local nvim_get_current_tabpage = api.nvim_get_current_tabpage
 local nvim_list_tabpages = api.nvim_list_tabpages
 local isdirectory = fn.isdirectory

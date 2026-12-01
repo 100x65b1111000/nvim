@@ -4,10 +4,10 @@ A fast, minimal, and heavily customized Neovim configuration focused on performa
 
 > ⚡ **Startup time:** ~20ms
 
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/3231a689-8020-4112-8402-c45dcc42c52e" />
+<img width="1920" height="1080" alt="dashboard" src="./assets/dashboard.png" />
 
 > [!NOTE]
-> Built around my daily workflow, with a modular Lua structure so individual parts (LSP servers, snippets, plugins, or the custom UI) are easy to tweak or extract.
+> This config is built around my daily workflow, with a modular Lua structure so individual parts (LSP servers, snippets, plugins, or the custom UI) are easy to tweak or extract.
 
 ## Table of Contents
 
@@ -27,40 +27,36 @@ A fast, minimal, and heavily customized Neovim configuration focused on performa
 
 <details>
     <summary><h3>Picker (click to expand)</h3></summary>
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/c7e422c9-84af-46fa-b925-604a2dd2a53b" />
+    <img width="1920" height="1080" alt="Picker" src="./assets/Picker.png" />
 </details>
 <details>
     <summary><h3>File Explorer (click to expand)</h3></summary>
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/200577fd-fdbb-494d-a4c1-44bee36b1d07" />
+    <img width="1920" height="1080" alt="file-explorer" src="./assets/file-explorer.png" />
 </details>
 <details>
     <summary><h3>Completions (click to expand)</h3></summary>
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4107f082-533a-4e47-876d-2f8c6967839f" />
+    <img width="1920" height="1080" alt="completions" src="./assets/completions.png" />
 </details>
 <details>
-    <summary><h3>Splits (click to expand)</h3></summary>
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/a800fcfb-c145-4f98-a2ad-138e2c44928c" />
+    <summary><h3>Terminal (click to expand)</h3></summary>
+    <img width="1920" height="1080" alt="terminal" src="./assets/terminal.png" />
 </details>
 <details>
     <summary><h3>Which-Key (click to expand)</h3></summary>
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/85565852-cff8-4ddf-9492-2e9d76467230" />
+    <img width="1920" height="1080" alt="which-key" src="./assets/which-key.png" />
 </details>
 <details>
     <summary><h3>Diagnostics (click to expand)</h3></summary>
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/00faa27d-6037-45fe-91dc-54b51c801051" />
-</details>
-<details>
-    <summary><h3>Plugin Manager (click to expand)</h3></summary>
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ecfd9674-0a62-4cf4-a03d-46455761981b" />
+    <img width="1920" height="1080" alt="diagnostics" src="./assets/diagnostics.png" />
 </details>
 <details>
     <summary><h3>Mason (click to expand)</h3></summary>
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/7db2dfec-d207-4fbd-88d0-a12ab77c4bed" />
+    <img width="1920" height="1080" alt="mason" src="./assets/mason.png" />
 </details>
 
 ## Prerequisites
 
-* **Neovim:** 0.11+ (built against 0.13-dev; required for `vim.lsp.config`, `:restart`, etc.).
+* **Neovim:** 0.13+ (built against 0.13-dev; required for `vim.pack`, `vim.lsp.config`, `:restart`, etc.).
 * **Git:** for cloning the repository and plugin management.
 * **Nerd Font:** required for icons in the custom UI (`VictorMono Nerd Font Propo` used here).
 * **C Compiler (`gcc` or `clang`):** for `nvim-treesitter` parsers and native builds.
@@ -81,7 +77,7 @@ Clone this repository:
 git clone https://github.com/100x65b1111000/nvim.git ~/.config/nvim
 ```
 
-Launch Neovim and let `lazy.nvim` install all plugins:
+Launch Neovim and let `vim.pack` install all plugins from `nvim-pack-lock.json`:
 
 ```bash
 nvim
@@ -91,21 +87,36 @@ nvim
 
 ### Custom UI (`lua/ui`)
 
-* **Statusline (~0.25ms):** Shows mode, buffer status, git branch & diff stats, diagnostics, an animated LSP loading spinner with ready indicator, and width-aware priority trimming so narrow splits never clip essential info.
-  ![image](https://github.com/user-attachments/assets/4030f2b2-efea-44dc-bde8-60b319abece2)
-* **Tabline (~0.20ms):** Single-key **jump mode** (`<leader>bj`), overflow indicators, duplicate filename disambiguation (showing parent folder), and clickable buffer/tabpage controls.
-  ![image](https://github.com/user-attachments/assets/2d06e484-7659-4098-b6e5-7250a033a10d)
-* **Statuscolumn (~0.03ms):** Combines git signs, diagnostics, line numbers, and clickable fold indicators.
+* **Statusline:** Shows mode, buffer status, git branch & diff stats, diagnostics, an animated LSP loading spinner with ready indicator, and width-aware priority trimming so narrow splits never clip essential info.
+  ![statusline](./assets/statusline.png)
+* **Tabline:** Single-key **jump mode** (`<leader>bj`), overflow indicators, duplicate filename disambiguation (showing parent folder), and clickable buffer/tabpage controls.
+  ![tabline](./assets/tabline.png)
+* **Statuscolumn:** Combines git signs, diagnostics, line numbers, and clickable fold indicators.
 
 ### Core & Plugins
 
-* **Plugin manager & Startup:** [lazy.nvim](https://github.com/folke/lazy.nvim), [dashboard.nvim](https://github.com/nvimdev/dashboard.nvim), [vim-startuptime](https://github.com/dstein64/vim-startuptime)
-* **Colorschemes:** [kanagawa.nvim](https://github.com/rebelot/kanagawa.nvim), [tokyonight.nvim](https://github.com/folke/tokyonight.nvim)
+* **Plugin manager & Startup:** Custom lazy-loading wrapper (`lua/core/pack.lua`) around built-in `vim.pack` (`:PackStatus`, `:PackLoad`, `:PackUpdate`, `<leader>P`), [dashboard.nvim](https://github.com/nvimdev/dashboard.nvim), [vim-startuptime](https://github.com/dstein64/vim-startuptime)
+* **Colorschemes:** [kanagawa.nvim](https://github.com/rebelot/kanagawa.nvim), [tokyonight.nvim](https://github.com/folke/tokyonight.nvim), [rose-pine](https://github.com/rose-pine/nvim)
 * **Search & Navigation:** [fff.nvim](https://github.com/dmtrKovalenko/fff) (Rust-backed fuzzy finder & live/fuzzy grep), [mini.files](https://github.com/echasnovski/mini.files), [dropbar.nvim](https://github.com/bekaboo/dropbar.nvim), [which-key.nvim](https://github.com/folke/which-key.nvim)
 * **LSP, Completion & Formatting:** Native `vim.lsp.config` + [mason.nvim](https://github.com/williamboman/mason.nvim), [fidget.nvim](https://github.com/j-hui/fidget.nvim), [blink.cmp](https://github.com/saghen/blink.cmp), [LuaSnip](https://github.com/L3MON4D3/LuaSnip), [conform.nvim](https://github.com/stevearc/conform.nvim), [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter), [lazydev.nvim](https://github.com/folke/lazydev.nvim)
 * **Editing & Visuals:** [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim), [markview.nvim](https://github.com/oxy2dev/markview.nvim), [helpview.nvim](https://github.com/oxy2dev/helpview.nvim), [nvim-highlight-colors](https://github.com/brenoprata10/nvim-highlight-colors), [mini.pairs](https://github.com/echasnovski/mini.pairs), [mini.icons](https://github.com/echasnovski/mini.icons), [showkeys](https://github.com/nvzone/showkeys)
 
 ## How-To Guides
+
+### Add a Plugin (`lua/core/pack.lua`)
+
+Plugins live in `./lua/plugins/<name>.lua` and are auto-discovered by `require("core.pack").setup("plugins")`. Each file returns a spec table supporting `event` (including `"VeryLazy"`), `ft`, `cmd`, `keys`, `colorscheme`, `dependencies`, `cond`, `enabled`, `priority`, `build`, `init`, `opts`, and `config`:
+
+```lua
+local M = { "owner/plugin.nvim" }
+
+M.event = { "BufReadPre", "BufNewFile" }
+M.opts = {}
+
+return M
+```
+
+Use `:PackStatus` to inspect loaded vs deferred plugins and `:PackUpdate` (or `<leader>P`) to update.
 
 ### Add Snippets
 

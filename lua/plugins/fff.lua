@@ -45,8 +45,8 @@ M.opts = {
 	layout = {
 		prompt_position = "top",
 		border = {
-			{ "q", "w", "e", "r", "t", "y", "u", "i" },
-			{ "-", "-", "-", "-", "-" },
+			{ " ", " ", " ", " ", " ", " ", " ", " " },
+			{ " ", " ", " ", " ", " " },
 		},
 		title_position = "center",
 		filename_position = "center",
