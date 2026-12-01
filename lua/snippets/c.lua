@@ -32,7 +32,8 @@ M.make_c_snippets = function(s, i, fmt)
 				i(5, "// do something"),
 			}, { delimiters = "<>" })
 		),
-		s("elseif", fmt("elsif (<>) {\n\t<>;\n}", { i(1, "condition"), i(2, "// do this") }, { delimiters = "<>" })),
+		s("elseif", fmt("else if (<>) {\n\t<>;\n}", { i(1, "condition"), i(2, "// do this") }, { delimiters = "<>" })),
+		s("if", fmt("if (<>) {\n\t<>;\n}", { i(1, "condition"), i(2, "// do this") }, { delimiters = "<>" })),
 		s("while", fmt("while (<>) {\n\t<>\n}", { i(1, "expression"), i(2) }, { delimiters = "<>" })),
 		s("dowhile", fmt("do {\n\t<>\n} while (<>)", { i(1), i(2, "expression") }, { delimiters = "<>" })),
 		s("include", fmt("#include <{}.h>", { i(1) })),
@@ -59,6 +60,24 @@ M.make_c_snippets = function(s, i, fmt)
 				{ i(1, "void"), i(2, "func"), i(3, "..."), i(4, "// do something"), i(5, "") },
 				{ delimiters = "<>" }
 			)
+		),
+		s(
+			"switch",
+			fmt("switch (<>) {\n\tcase <>:\n\t\t<>;\n\t\tbreak;\n\tdefault:\n\t\t<>;\n\t\tbreak;\n}", {
+				i(1, "expr"),
+				i(2, "val"),
+				i(3, "// do something"),
+				i(4, "// default"),
+			}, { delimiters = "<>" })
+		),
+		s("struct", fmt("typedef struct {\n\t<>;\n} <>;", { i(1, "int field"), i(2, "Name") }, { delimiters = "<>" })),
+		s("printf", fmt('printf("<>\\n", <>);', { i(1, "%s"), i(2, "arg") }, { delimiters = "<>" })),
+		s(
+			"guard",
+			fmt("#ifndef <>\n#define <>\n\n<>\n\n#endif", { i(1, "HEADER_H"), i(1), i(2) }, {
+				delimiters = "<>",
+				repeat_duplicates = true,
+			})
 		),
 		-- s("trig", {
 		-- 	i(1),

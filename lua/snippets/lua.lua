@@ -19,16 +19,17 @@ M.make_lua_snippets = function(s, i, fmt, f)
 				end, { 1 }), i(2) }
 			)
 		),
+		s("if", fmt("if {} then\n\t{}\nend\n", { i(1, "condition"), i(2, "-- do something") })),
 		s(
 			"ifelse",
 			fmt(
-				"if {} then\n\t{}\nelse\n{}\nend\n",
+				"if {} then\n\t{}\nelse\n\t{}\nend\n",
 				{ i(1, "condition"), i(2, "-- do something"), i(3, "-- do something") }
 			)
 		),
 		s(
 			"ifelseif",
-			fmt("if {} then\n\t{}\n\telseif {} then\n\t{}\nelse\n{}\nend\n", {
+			fmt("if {} then\n\t{}\nelseif {} then\n\t{}\nelse\n\t{}\nend\n", {
 				i(1, "condition1"),
 				i(2, "-- do something"),
 				i(3, "condition2"),
@@ -58,7 +59,10 @@ M.make_lua_snippets = function(s, i, fmt, f)
 		s("then", fmt("then\n\t{}", { i(1, "-- do something")})),
 		s("thenend", fmt("then\n\t{}\nend", { i(1, "-- do something")})),
 		s("do", fmt("do\n\t{}", { i(1, "-- do something")})),
-		s("doend", fmt("do\n\t{}\nend", { i(1, "-- do something")}))
+		s("doend", fmt("do\n\t{}\nend", { i(1, "-- do something")})),
+		s("module", fmt("local M = {{}}\n\n{}\n\nreturn M", { i(1, "-- module body") })),
+		s("pcall", fmt("local ok, {} = pcall({}, {})", { i(1, "res"), i(2, "fn"), i(3, "args") })),
+		s("repeat", fmt("repeat\n\t{}\nuntil {}", { i(1, "-- do something"), i(2, "condition") })),
 	}
 
 end

@@ -52,6 +52,7 @@ o.foldmethod = "manual"
 o.formatexpr = "v:lua.require'conform'.formatexpr()"
 vim.opt.sessionoptions:remove("blank")
 o.undodir = vim.fn.stdpath("cache") .. "/undo"
+o.winborder = '+,-,+,|,+,-,+,|'
 
 api.nvim_create_augroup("AutoSave", {
 	clear = true,
