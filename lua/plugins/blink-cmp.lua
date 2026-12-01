@@ -1,21 +1,23 @@
-return {
-	"Saghen/blink.cmp",
-	event = "InsertEnter",
-	dependencies = {
-		"saghen/blink.lib",
-		"LuaSnip",
-	},
-	build = function()
-		local pack = require("core.pack")
-		pack.packadd("blink.lib")
-		pack.packadd("blink.cmp")
-		require("blink.cmp").build():pwait()
-	end,
-	config = function()
-		require("core.pack").packadd("nvim-highlight-colors")
-		local cmp = require("blink.cmp")
-		local luasnip = require("luasnip")
-		cmp.setup({
+local M = { "Saghen/blink.cmp" }
+
+M.event = "InsertEnter"
+M.dependencies = {
+	"saghen/blink.lib",
+	"LuaSnip",
+}
+
+M.build = function()
+	local pack = require("core.pack")
+	pack.packadd("blink.lib")
+	pack.packadd("blink.cmp")
+	require("blink.cmp").build():pwait()
+end
+
+M.config = function()
+	require("core.pack").packadd("nvim-highlight-colors")
+	local cmp = require("blink.cmp")
+	local luasnip = require("luasnip")
+	cmp.setup({
 		enabled = function()
 			local bt = vim.bo.buftype
 			return bt ~= "nofile" and bt ~= "prompt"
@@ -529,5 +531,6 @@ return {
 			},
 		},
 	})
-	end,
-}
+end
+
+return M

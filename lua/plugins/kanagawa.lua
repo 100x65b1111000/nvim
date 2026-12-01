@@ -1,9 +1,10 @@
-return {
-	"rebelot/kanagawa.nvim",
-	colorscheme = "kanagawa*",
-	config = function()
-		---@type KanagawaConfig
-		require("kanagawa").setup({
+local M = { "rebelot/kanagawa.nvim" }
+
+M.colorscheme = "kanagawa*"
+
+M.config = function()
+	---@type KanagawaConfig
+	require("kanagawa").setup({
 		undercurl = true,
 		commentStyle = { italic = true },
 		compile = false,
@@ -217,6 +218,7 @@ return {
 			}
 		end,
 	})
-	end,
-}
+end
+
+return M
 -- vim.cmd [[ colorscheme kanagawa ]]

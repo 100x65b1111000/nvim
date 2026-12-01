@@ -1,8 +1,9 @@
-return {
-	"nvim-treesitter/nvim-treesitter",
-	version = "main",
-	event = { "BufReadPre", "BufNewFile" },
-	cmd = { "TSUpdate", "TSInstall", "TSUninstall" },
-	build = ":TSUpdate",
-	config = true,
-}
+local M = { "nvim-treesitter/nvim-treesitter" }
+
+M.version = "main"
+M.event = { "BufReadPre", "BufNewFile" }
+M.cmd = { "TSUpdate", "TSInstall", "TSUninstall" }
+M.build = ":TSUpdate"
+M.config = true
+
+return M

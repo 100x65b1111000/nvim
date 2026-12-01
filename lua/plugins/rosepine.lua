@@ -1,5 +1,6 @@
-return {
-	"rose-pine/nvim",
-	name = "rose-pine",
-	colorscheme = "rose-pine*",
-}
+local M = { "rose-pine/nvim" }
+
+M.name = "rose-pine"
+M.colorscheme = "rose-pine*"
+
+return M

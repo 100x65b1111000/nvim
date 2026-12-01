@@ -1,40 +1,41 @@
-return {
-	"folke/which-key.nvim",
-	event = "VeryLazy",
-	opts = {
-		preset = "modern",
-		plugins = {
-			marks = true,
-			registers = true,
-			spelling = {
-				enabled = false,
-			},
-			presets = {
-				operators = true, -- adds help for operators like d, y, ...
-				motions = true, -- adds help for motions
-				text_objects = true, -- help for text objects triggered after entering an operator
-				windows = true, -- default bindings on <c-w>
-				nav = true, -- misc bindings to work with windows
-				z = true, -- bindings for folds, spelling and others prefixed with z
-				g = true, -- bindings for prefixed with g
-			},
+local M = { "folke/which-key.nvim" }
+
+M.event = "VeryLazy"
+M.opts = {
+	preset = "modern",
+	plugins = {
+		marks = true,
+		registers = true,
+		spelling = {
+			enabled = false,
 		},
-		win = {
-			no_overlap = true,
-			border = "single",
-			padding = { 1, 2 },
+		presets = {
+			operators = true, -- adds help for operators like d, y, ...
+			motions = true, -- adds help for motions
+			text_objects = true, -- help for text objects triggered after entering an operator
+			windows = true, -- default bindings on <c-w>
+			nav = true, -- misc bindings to work with windows
+			z = true, -- bindings for folds, spelling and others prefixed with z
+			g = true, -- bindings for prefixed with g
 		},
-		spec = {
-			{
-				mode = { "n", "v" },
-				{ "<leader>c", group = "code" },
-				{ "<leader>f", group = "file/find" },
-				{ "<leader>l", group = "lsp" },
-				{ "<leader>t", group = "terminal" },
-				{ "<leader>w", group = "window" },
-				{ "<leader>b", group = "buffer" },
-				{ "`", group = "registers" },
-			},
+	},
+	win = {
+		no_overlap = true,
+		border = "single",
+		padding = { 1, 2 },
+	},
+	spec = {
+		{
+			mode = { "n", "v" },
+			{ "<leader>c", group = "code" },
+			{ "<leader>f", group = "file/find" },
+			{ "<leader>l", group = "lsp" },
+			{ "<leader>t", group = "terminal" },
+			{ "<leader>w", group = "window" },
+			{ "<leader>b", group = "buffer" },
+			{ "`", group = "registers" },
 		},
 	},
 }
+
+return M

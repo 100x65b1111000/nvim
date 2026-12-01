@@ -1,8 +1,9 @@
-return {
-	"folke/tokyonight.nvim",
-	priority = 1000,
-	config = function()
-		require("tokyonight").setup({
+local M = { "folke/tokyonight.nvim" }
+
+M.priority = 1000
+
+M.config = function()
+	require("tokyonight").setup({
 		style = "night",
 		light_style = "storm",
 		transparent = false,
@@ -293,6 +294,7 @@ return {
 			}
 		end,
 	})
-		vim.cmd.colorscheme("tokyonight-night")
-	end,
-}
+	vim.cmd.colorscheme("tokyonight-night")
+end
+
+return M

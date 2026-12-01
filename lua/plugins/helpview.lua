@@ -1,6 +1,7 @@
-return {
-	"OXY2DEV/helpview.nvim",
-	enabled = false,
-	ft = "help",
-	config = true,
-}
+local M = { "OXY2DEV/helpview.nvim" }
+
+M.enabled = false
+M.ft = "help"
+M.config = true
+
+return M

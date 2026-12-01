@@ -153,43 +153,46 @@ function ToggleMiniFiles()
 	end
 end
 
-return {
-	"echasnovski/mini.files",
-	keys = {
-		{
-			"<leader>e",
-			function()
-				ToggleMiniFiles()
-			end,
-			desc = "Toggle mini-files explorer",
-		},
+local M = { "echasnovski/mini.files" }
+
+M.keys = {
+	{
+		"<leader>e",
+		function()
+			ToggleMiniFiles()
+		end,
+		desc = "Toggle mini-files explorer",
 	},
-	init = function()
-		vim.api.nvim_create_autocmd("UIEnter", {
-			group = vim.api.nvim_create_augroup("MiniFiles_start_with_directory", { clear = true }),
-			desc = "Start MiniFiles with directory",
-			once = true,
-			callback = function()
-				if package.loaded["mini.files"] then
-					return
-				end
-				local arg = vim.fn.argv(0)
-				local stats = arg ~= "" and vim.uv.fs_stat(arg) or nil
-				if not (stats and stats.type == "directory") then
-					return
-				end
-				vim.defer_fn(function()
-					if not package.loaded["mini.files"] then
-						local dir_buf = vim.api.nvim_get_current_buf()
-						require("core.pack").load("mini.files", "directory arg")
-						ToggleMiniFiles()
-						if vim.api.nvim_buf_is_valid(dir_buf) then
-							vim.bo[dir_buf].buflisted = false
-						end
-					end
-				end, 1) -- prevent mini.files from losing focus
-			end,
-		})
-	end,
-	config = setup_mini_files,
 }
+
+M.init = function()
+	vim.api.nvim_create_autocmd("UIEnter", {
+		group = vim.api.nvim_create_augroup("MiniFiles_start_with_directory", { clear = true }),
+		desc = "Start MiniFiles with directory",
+		once = true,
+		callback = function()
+			if package.loaded["mini.files"] then
+				return
+			end
+			local arg = vim.fn.argv(0)
+			local stats = arg ~= "" and vim.uv.fs_stat(arg) or nil
+			if not (stats and stats.type == "directory") then
+				return
+			end
+			vim.defer_fn(function()
+				if not package.loaded["mini.files"] then
+					local dir_buf = vim.api.nvim_get_current_buf()
+					require("core.pack").load("mini.files", "directory arg")
+					ToggleMiniFiles()
+					if vim.api.nvim_buf_is_valid(dir_buf) then
+						vim.bo[dir_buf].buflisted = false
+					end
+				end
+			end, 1) -- prevent mini.files from losing focus
+		end,
+	})
+end
+
+M.config = setup_mini_files
+
+return M
