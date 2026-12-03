@@ -34,8 +34,7 @@ M.render = function()
 	end
 
 	local icon, mini_hl = ui_utils.get_filetype_icon(filetype_)
-	local icon_hl = mini_hl
-		and generate_highlight(mini_hl, "StatusLine", {}, 10, 0, "StatusLine", "", nil)
+	local icon_hl = mini_hl and generate_highlight(mini_hl, "StatusLine", {}, 10, 0, "StatusLine", "", nil)
 		or generate_highlight("StatusLine", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletypeIcon")
 	return {
 		string = filetype,

@@ -7,7 +7,13 @@ local M = {}
 M.render = function()
 	local parent = fnamemodify(ui_utils.get_git_root() or "", ":~")
 	if parent ~= "" then
-		return { hl_group = "StatusLine", string = parent, icon_hl = "StatusLineCwdIcon", icon = "  ", trim_priority = 10 }
+		return {
+			hl_group = "StatusLine",
+			string = parent,
+			icon_hl = "StatusLineCwdIcon",
+			icon = "  ",
+			trim_priority = 10,
+		}
 	end
 	return {
 		hl_group = "StatusLine",

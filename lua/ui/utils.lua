@@ -537,8 +537,7 @@ end
 ---@return integer bufnr
 M.resolve_click_window = function()
 	local mouse_win = vim.fn.getmousepos().winid
-	local winid = (mouse_win and mouse_win ~= 0 and vim.api.nvim_win_is_valid(mouse_win))
-		and mouse_win
+	local winid = (mouse_win and mouse_win ~= 0 and vim.api.nvim_win_is_valid(mouse_win)) and mouse_win
 		or vim.api.nvim_get_current_win()
 	return winid, vim.api.nvim_win_get_buf(winid)
 end

@@ -264,12 +264,8 @@ M.on_click = function(kind, _, button)
 	local cur_line = api.nvim_win_get_cursor(winid)[1]
 	local target_line = is_untracked and 1
 		or (
-			find_next_hunk_line(hunks, cur_line, kind, line_count) or find_next_hunk_line(
-				hunks,
-				cur_line,
-				0,
-				line_count
-			)
+			find_next_hunk_line(hunks, cur_line, kind, line_count)
+			or find_next_hunk_line(hunks, cur_line, 0, line_count)
 		)
 	if target_line then
 		api.nvim_win_set_cursor(winid, { target_line, 0 })

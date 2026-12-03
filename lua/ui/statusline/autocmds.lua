@@ -18,13 +18,10 @@ local function fetch_git_for_buf()
 	require("ui.statusline.modules.git_status").fetch()
 end
 
-api.nvim_create_autocmd(
-	{ "BufReadPost", "BufWritePost", "FocusGained", "InsertLeave", "TermLeave", "CmdlineLeave" },
-	{
-		group = statusline_fetchers,
-		callback = fetch_git_for_buf,
-	}
-)
+api.nvim_create_autocmd({ "BufReadPost", "BufWritePost", "FocusGained", "InsertLeave", "TermLeave", "CmdlineLeave" }, {
+	group = statusline_fetchers,
+	callback = fetch_git_for_buf,
+})
 
 api.nvim_create_autocmd({ "SessionLoadPost", "UIEnter" }, {
 	group = statusline_fetchers,
@@ -40,7 +37,11 @@ api.nvim_create_autocmd({ "SessionLoadPost", "UIEnter" }, {
 		if in_git and stl.is_module_enabled("git-branch") then
 			require("ui.statusline.modules.git_branch").fetch()
 		end
-		if stl.is_module_enabled("diagnostic") and rawget(vim, "diagnostic") and next(vim.diagnostic.count(0)) ~= nil then
+		if
+			stl.is_module_enabled("diagnostic")
+			and rawget(vim, "diagnostic")
+			and next(vim.diagnostic.count(0)) ~= nil
+		then
 			require("ui.statusline.modules.diagnostic").fetch()
 		end
 		if stl.is_module_enabled("lsp-info") and rawget(vim, "lsp") and #vim.lsp.get_clients({ bufnr = 0 }) > 0 then
