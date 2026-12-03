@@ -97,7 +97,7 @@ nvim
 
 * **Plugin manager & Startup:** Custom lazy-loading wrapper (`lua/core/pack.lua`) around built-in `vim.pack` (`:PackStatus`, `:PackLoad`, `:PackUpdate`, `<leader>P`), [dashboard.nvim](https://github.com/nvimdev/dashboard.nvim), [vim-startuptime](https://github.com/dstein64/vim-startuptime)
 * **Colorschemes:** [kanagawa.nvim](https://github.com/rebelot/kanagawa.nvim), [tokyonight.nvim](https://github.com/folke/tokyonight.nvim), [rose-pine](https://github.com/rose-pine/nvim)
-* **Search & Navigation:** [fff.nvim](https://github.com/dmtrKovalenko/fff) (Rust-backed fuzzy finder & live/fuzzy grep), [mini.files](https://github.com/echasnovski/mini.files), [dropbar.nvim](https://github.com/bekaboo/dropbar.nvim), [which-key.nvim](https://github.com/folke/which-key.nvim)
+* **Search & Navigation:** [fzf-lua](https://github.com/ibhagwan/fzf-lua) (fuzzy finder, live/fuzzy grep & live colorscheme picker), [mini.files](https://github.com/echasnovski/mini.files), [dropbar.nvim](https://github.com/bekaboo/dropbar.nvim), [which-key.nvim](https://github.com/folke/which-key.nvim)
 * **LSP, Completion & Formatting:** Native `vim.lsp.config` + [mason.nvim](https://github.com/williamboman/mason.nvim), [fidget.nvim](https://github.com/j-hui/fidget.nvim), [blink.cmp](https://github.com/saghen/blink.cmp), [LuaSnip](https://github.com/L3MON4D3/LuaSnip), [conform.nvim](https://github.com/stevearc/conform.nvim), [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter), [lazydev.nvim](https://github.com/folke/lazydev.nvim)
 * **Editing & Visuals:** [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim), [markview.nvim](https://github.com/oxy2dev/markview.nvim), [helpview.nvim](https://github.com/oxy2dev/helpview.nvim), [nvim-highlight-colors](https://github.com/brenoprata10/nvim-highlight-colors), [mini.pairs](https://github.com/echasnovski/mini.pairs), [mini.icons](https://github.com/echasnovski/mini.icons), [showkeys](https://github.com/nvzone/showkeys)
 
@@ -260,7 +260,7 @@ require("ui").setup({
 </details>
 
 <details>
-    <summary><h3>Fuzzy Finder: `fff.nvim` (click to expand)</h3></summary>
+    <summary><h3>Fuzzy Finder: `fzf-lua` (click to expand)</h3></summary>
     <table>
         <thead>
             <tr>
@@ -273,6 +273,7 @@ require("ui").setup({
             <tr><td><code>&lt;leader&gt;fg</code></td><td>Live grep</td></tr>
             <tr><td><code>&lt;leader&gt;fz</code></td><td>Live fuzzy grep</td></tr>
             <tr><td><code>&lt;leader&gt;fw</code></td><td>Search word / selection under cursor (normal, visual)</td></tr>
+            <tr><td><code>&lt;leader&gt;fc</code></td><td>Select colorscheme (live preview)</td></tr>
         </tbody>
     </table>
 </details>

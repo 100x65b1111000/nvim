@@ -7,9 +7,9 @@ M.cond = function()
 end
 
 M.config = function()
-	local function fff()
-		require("core.pack").load("fff")
-		return require("fff")
+	local function fzf()
+		require("core.pack").load("fzf-lua")
+		return require("fzf-lua")
 	end
 
 	local dashboard_headers = require("config.utils").dashboard_headers
@@ -42,7 +42,7 @@ M.config = function()
 					group = "Number",
 					key = "f",
 					action = function()
-						fff().find_files_in_dir("~")
+						fzf().files({ cwd = vim.fn.expand("~") })
 					end,
 				},
 				{
@@ -50,7 +50,7 @@ M.config = function()
 					group = "Keyword",
 					key = "g",
 					action = function()
-						fff().live_grep()
+						fzf().live_grep()
 					end,
 				},
 				{
@@ -58,7 +58,7 @@ M.config = function()
 					group = "@function",
 					key = "d",
 					action = function()
-						fff().find_files_in_dir("~/.config")
+						fzf().files({ cwd = vim.fn.expand("~/.config") })
 					end,
 				},
 				{
@@ -66,13 +66,13 @@ M.config = function()
 					group = "@attribute.builtin",
 					key = "c",
 					action = function()
-						fff().find_files_in_dir(vim.fn.stdpath("config"))
+						fzf().files({ cwd = vim.fn.stdpath("config") })
 					end,
 				},
 			},
 			project = {
 				action = function(path)
-					fff().find_files({ cwd = path })
+					fzf().files({ cwd = path })
 				end,
 				enable = true,
 				limit = 5,
