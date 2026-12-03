@@ -116,8 +116,7 @@ local function get_lr_padding(buf_string)
 end
 
 local get_file_icon = function(bufnr)
-	local filetype = nvim_get_option_value("filetype", { buf = bufnr })
-	return utils.get_filetype_icon(filetype, "", "TabLineFill")
+	return utils.get_buf_icon(bufnr, "", "TabLineFill")
 end
 
 ---Gets the close button string.

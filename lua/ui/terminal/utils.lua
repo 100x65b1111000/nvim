@@ -42,17 +42,8 @@ end
 
 local function get_parent_icon_hl(parent_buf, is_active)
 	local source_hl = "DiagnosticInfo"
-	if parent_buf and api.nvim_buf_is_valid(parent_buf) and package.loaded["mini.icons"] then
-		local ft = vim.bo[parent_buf].filetype
-		local _, hl
-		if ft ~= "" then
-			_, hl = ui_utils.get_filetype_icon(ft)
-		else
-			local name = api.nvim_buf_get_name(parent_buf)
-			if name ~= "" then
-				_, hl = MiniIcons.get("file", name)
-			end
-		end
+	if parent_buf and api.nvim_buf_is_valid(parent_buf) then
+		local _, hl = ui_utils.get_buf_icon(parent_buf, nil, "DiagnosticInfo")
 		if hl and hl ~= "" then
 			source_hl = hl
 		end
@@ -234,6 +225,9 @@ M.close = function(term_buf)
 	end
 
 	local idx = find_term_index(term_buf)
+	if not idx and not api.nvim_buf_is_valid(term_buf) then
+		return
+	end
 	if idx then
 		table.remove(states.terms, idx)
 	end
@@ -453,6 +447,85 @@ end
 
 M.prev = function()
 	step_terminal(-1)
+end
+
+local function parse_terminal_entry(buf)
+	local buf_name = api.nvim_buf_get_name(buf)
+	local raw_cwd, cmd = buf_name:match("^term://(.-)//%d+:(.*)$")
+	local raw_dir = (raw_cwd and raw_cwd ~= "") and fn.fnamemodify(fn.expand(raw_cwd), ":p") or fn.getcwd()
+	local trimmed_dir = raw_dir:gsub("/+$", "")
+	local cwd = trimmed_dir ~= "" and trimmed_dir or "/"
+	local tail = fn.fnamemodify(cwd, ":t")
+	local cmd_bin = cmd and vim.trim(cmd):match("^%S+") or ""
+	if cmd_bin ~= "" and fn.fnamemodify(cmd_bin, ":t") == "agy" then
+		return {
+			buf = buf,
+			kind = "agy",
+			dir = cwd,
+			label = tail ~= "" and tail or cwd,
+		}
+	end
+	return {
+		buf = buf,
+		label = tail ~= "" and tail or "shell",
+	}
+end
+
+---Adopts terminal windows and loaded terminal buffers restored by `:restart` / session load.
+M.restore_from_session = function()
+	if not vim.g.ui_terminal_enabled then
+		return
+	end
+	prune_terms()
+
+	if not (states.win and api.nvim_win_is_valid(states.win)) then
+		local candidate_wins = {}
+		for _, w in ipairs(api.nvim_tabpage_list_wins(0)) do
+			candidate_wins[#candidate_wins + 1] = w
+		end
+		for _, w in ipairs(api.nvim_list_wins()) do
+			candidate_wins[#candidate_wins + 1] = w
+		end
+		for _, w in ipairs(candidate_wins) do
+			if api.nvim_win_is_valid(w) and api.nvim_win_get_config(w).relative == "" then
+				local b = api.nvim_win_get_buf(w)
+				if api.nvim_buf_is_valid(b) and vim.bo[b].buftype == "terminal" then
+					states.win = w
+					states.active_buf = b
+					local is_vertical = api.nvim_win_get_width(w) < vim.o.columns
+						and api.nvim_win_get_height(w) >= vim.o.lines - vim.o.cmdheight - 3
+					states.mode = is_vertical and "vertical" or "horizontal"
+					states.last_mode = states.mode
+					set_window_opts(w)
+					break
+				end
+			end
+		end
+	end
+
+	for _, b in ipairs(api.nvim_list_bufs()) do
+		if api.nvim_buf_is_valid(b) and api.nvim_buf_is_loaded(b) and vim.bo[b].buftype == "terminal" then
+			if not find_term_index(b) then
+				isolate_terminal_buffer(b)
+				states.terms[#states.terms + 1] = parse_terminal_entry(b)
+			end
+		end
+	end
+
+	if states.win and api.nvim_win_is_valid(states.win) and not states.active_buf then
+		local win_buf = api.nvim_win_get_buf(states.win)
+		if find_term_index(win_buf) then
+			states.active_buf = win_buf
+		end
+	end
+
+	M.render_winbar()
+end
+
+M.on_term_close = function(bufnr)
+	if find_term_index(bufnr) then
+		M.close(bufnr)
+	end
 end
 
 M.on_win_closed = function(closed_win)

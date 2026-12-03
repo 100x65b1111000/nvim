@@ -559,6 +559,36 @@ M.get_filetype_icon = function(filetype, fallback_icon, fallback_hl)
 	return cache[filetype].icon, cache[filetype].hl
 end
 
+---Resolves a buffer's icon and highlight from its filetype, or filename when unloaded.
+---@param bufnr integer
+---@param fallback_icon? string
+---@param fallback_hl? string
+---@return string icon
+---@return string|nil hl
+M.get_buf_icon = function(bufnr, fallback_icon, fallback_hl)
+	if not package.loaded["mini.icons"] or not vim.api.nvim_buf_is_valid(bufnr) then
+		return fallback_icon or "", fallback_hl
+	end
+	local filetype = vim.api.nvim_get_option_value("filetype", { buf = bufnr })
+	if filetype ~= "" then
+		return M.get_filetype_icon(filetype, fallback_icon, fallback_hl)
+	end
+	if vim.api.nvim_get_option_value("buftype", { buf = bufnr }) == "" then
+		local name = vim.api.nvim_buf_get_name(bufnr)
+		if name ~= "" then
+			local category = vim.fn.isdirectory(name) == 1 and "directory" or "file"
+			local key = category .. ":" .. name
+			local cache = states.cache.fileicons
+			if cache[key] == nil then
+				local icon, hl = MiniIcons.get(category, name)
+				cache[key] = { icon = icon, hl = hl }
+			end
+			return cache[key].icon, cache[key].hl
+		end
+	end
+	return M.get_filetype_icon("", fallback_icon, fallback_hl)
+end
+
 local function is_valid_normal_buf(buf, exclude)
 	if buf == exclude or not vim.api.nvim_buf_is_valid(buf) then
 		return false

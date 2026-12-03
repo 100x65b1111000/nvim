@@ -8,7 +8,7 @@ local default_config = {
 	terminal = { enabled = true, open_for_buffer = true },
 }
 
-local function refresh_ui(opts)
+local function refresh_ui(opts, event)
 	local states = require("ui.states")
 	local ui_utils = require("ui.utils")
 
@@ -28,7 +28,12 @@ local function refresh_ui(opts)
 		require("ui.tabline.utils").refresh_tabline({ immediate = true })
 	end
 	if opts.terminal.enabled then
-		require("ui.terminal.utils").render_winbar()
+		local terminal_utils = require("ui.terminal.utils")
+		if event == "SessionLoadPost" then
+			terminal_utils.restore_from_session()
+		else
+			terminal_utils.render_winbar()
+		end
 	end
 	vim.schedule(function()
 		vim.cmd("silent! redrawstatus!")
@@ -46,8 +51,8 @@ M.setup = function(opts)
 
 		vim.api.nvim_create_autocmd({ "ColorScheme", "UIEnter", "SessionLoadPost" }, {
 			group = ui_group,
-			callback = function()
-				refresh_ui(opts)
+			callback = function(ev)
+				refresh_ui(opts, ev.event)
 			end,
 		})
 		vim.api.nvim_create_autocmd("OptionSet", {

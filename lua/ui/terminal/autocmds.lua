@@ -30,3 +30,12 @@ vim.api.nvim_create_autocmd("WinEnter", {
 		require("ui.terminal.utils").on_win_enter()
 	end,
 })
+
+vim.api.nvim_create_autocmd("TermClose", {
+	group = terminal_group,
+	callback = function(args)
+		vim.schedule(function()
+			require("ui.terminal.utils").on_term_close(args.buf)
+		end)
+	end,
+})
