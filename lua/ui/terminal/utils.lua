@@ -32,15 +32,11 @@ local function find_term_index(bufnr)
 	return nil
 end
 
-local function make_tab_hl(source_fg, is_active, opts, prefix, named)
-	local suffix = is_active and "Active" or "Inactive"
-	local bg_bright = is_active and 10 or 5
-	local fg_bright = is_active and 0 or -25
-	local name = named and (named .. suffix) or nil
-	return ui_utils.generate_highlight(source_fg, "TabLineFill", opts or {}, bg_bright, fg_bright, prefix, suffix, name)
+local function make_tab_hl(source_fg, state, opts, prefix, named)
+	return ui_utils.generate_tab_highlight(source_fg, state, opts or {}, prefix, named, nil, named ~= nil)
 end
 
-local function get_parent_icon_hl(parent_buf, is_active)
+local function get_parent_icon_source_hl(parent_buf)
 	local source_hl = "DiagnosticInfo"
 	if parent_buf and api.nvim_buf_is_valid(parent_buf) then
 		local _, hl = ui_utils.get_buf_icon(parent_buf, nil, "DiagnosticInfo")
@@ -48,7 +44,29 @@ local function get_parent_icon_hl(parent_buf, is_active)
 			source_hl = hl
 		end
 	end
-	return make_tab_hl(source_hl, is_active, {}, "TerminalIcon")
+	return source_hl
+end
+
+local function has_border_edge(edge)
+	if type(edge) == "table" then
+		edge = edge[1]
+	end
+	return type(edge) == "string" and edge ~= ""
+end
+
+local function get_winbar_border_offset(win)
+	local cfg = api.nvim_win_get_config(win)
+	local border = cfg.relative ~= "" and cfg.border or nil
+	if type(border) ~= "table" then
+		return 0, 0
+	end
+	return has_border_edge(border[2]) and 1 or 0, has_border_edge(border[8]) and 1 or 0
+end
+
+local function clear_hover_state()
+	states.hover_regions = {}
+	states.hovered_buf = nil
+	states.hovered_close_buf = nil
 end
 
 local function isolate_terminal_buffer(bufnr)
@@ -133,12 +151,116 @@ local function ensure_window(mode, target_buf)
 	end)
 end
 
+local function render_winbar_string()
+	if not (states.win and api.nvim_win_is_valid(states.win)) then
+		return
+	end
+	local BufferStates = tabline_states.BufferStates
+	local parts = {}
+	local regions = {}
+	local col = states.left_overflow_length + 1
+
+	for _, entry in ipairs(states.visible_terms) do
+		local spec = states.term_specs[entry.buf]
+		if spec then
+			local is_active = spec.buf == states.active_buf
+			local is_hovered = not is_active and states.hovered_buf == spec.buf
+			local is_close_hovered = states.hovered_close_buf == spec.buf
+			local state = is_active and BufferStates.ACTIVE
+				or (is_hovered and BufferStates.HOVER or BufferStates.INACTIVE)
+
+			local tab_hl = make_tab_hl(
+				"TabLineFill",
+				state,
+				is_active and { italic = true, bold = true } or {},
+				"TerminalTab",
+				"TerminalTab"
+			)
+			local icon_hl = spec.is_agy and make_tab_hl("Special", state, {}, "TerminalAgyIcon", "TerminalAgyIcon")
+				or make_tab_hl(spec.raw_icon_hl, state, {}, "TerminalIcon")
+			local close_hl = is_close_hovered and "TabLineCloseButtonHover"
+				or make_tab_hl("PreProc", state, {}, "TerminalClose", "TerminalClose")
+
+			parts[#parts + 1] = string.format(
+				"%%%d@v:lua.terminal_click_tab_callback@%%#%s#%s%s%%#%s#%s%%X%%%d@v:lua.terminal_close_tab_callback@%%#%s#%s%%X%%*",
+				spec.buf,
+				icon_hl,
+				states.icons.separator,
+				spec.icon,
+				tab_hl,
+				spec.escaped_text,
+				spec.buf,
+				close_hl,
+				states.icons.close
+			)
+
+			regions[#regions + 1] = {
+				bufnr = spec.buf,
+				start_col = col,
+				close_start_col = col + spec.body_width,
+				end_col = col + spec.total_width - 1,
+			}
+			col = col + spec.total_width
+		end
+	end
+
+	states.hover_regions = regions
+	vim.wo[states.win].winbar = string.format(
+		"%s%s%s%%#TabLineFill#%%=",
+		states.left_overflow_str,
+		table.concat(parts),
+		states.right_overflow_str
+	)
+end
+
+local function update_hover_state(pos)
+	local hovered_buf, hovered_close_buf
+	if vim.g.ui_terminal_enabled and states.win and api.nvim_win_is_valid(states.win) and #states.hover_regions > 0 then
+		pos = pos or fn.getmousepos()
+		local top_offset, left_offset = get_winbar_border_offset(states.win)
+		if pos.winid == states.win and pos.winrow == (1 + top_offset) then
+			hovered_buf, hovered_close_buf =
+				ui_utils.hit_test_hover_regions(states.hover_regions, pos.wincol - left_offset)
+		end
+	end
+	if hovered_buf ~= states.hovered_buf or hovered_close_buf ~= states.hovered_close_buf then
+		states.hovered_buf = hovered_buf
+		states.hovered_close_buf = hovered_close_buf
+		return true
+	end
+	return false
+end
+
+M.setup_hover = function()
+	ui_utils.register_hover_handler("terminal", function(pos)
+		if update_hover_state(pos) then
+			vim.schedule(function()
+				if vim.g.ui_terminal_enabled then
+					render_winbar_string()
+				end
+			end)
+		end
+	end)
+end
+
+M.teardown_hover = function()
+	ui_utils.unregister_hover_handler("terminal")
+	clear_hover_state()
+end
+
 M.render_winbar = function()
 	if not (states.win and api.nvim_win_is_valid(states.win)) then
+		clear_hover_state()
 		return
 	end
 	prune_terms()
 	if #states.terms == 0 then
+		states.visible_terms = {}
+		states.term_specs = {}
+		states.left_overflow_str = ""
+		states.left_overflow_length = 0
+		states.right_overflow_str = ""
+		clear_hover_state()
 		vim.wo[states.win].winbar = ""
 		return
 	end
@@ -153,22 +275,18 @@ M.render_winbar = function()
 		end
 	end
 	local duplicate_names = ui_utils.find_duplicate_names(term_paths)
+	local close_width = api.nvim_strwidth(states.icons.close)
+	local sep_width = api.nvim_strwidth(states.icons.separator)
 
-	local parts = {}
+	local specs = {}
+	local active_idx = 1
 	for i, entry in ipairs(states.terms) do
-		local is_active = entry.buf == states.active_buf
-		local tab_hl = make_tab_hl(
-			"TabLineFill",
-			is_active,
-			is_active and { italic = true, bold = true } or {},
-			"TerminalTab",
-			"TerminalTab"
-		)
+		if entry.buf == states.active_buf then
+			active_idx = i
+		end
 		local is_agy = entry.kind == "agy"
-		local icon_hl = is_agy and make_tab_hl("Special", is_active, {}, "TerminalAgyIcon", "TerminalAgyIcon")
-			or get_parent_icon_hl(entry.parent_buf, is_active)
 		local icon = is_agy and states.icons.agy or states.icons.term
-		local close_hl = make_tab_hl("PreProc", is_active, {}, "TerminalClose", "TerminalClose")
+		local raw_icon_hl = not is_agy and get_parent_icon_source_hl(entry.parent_buf) or nil
 		local raw_label = entry.label
 		if entry.parent_buf and api.nvim_buf_is_valid(entry.parent_buf) then
 			local path = api.nvim_buf_get_name(entry.parent_buf)
@@ -176,22 +294,43 @@ M.render_winbar = function()
 				raw_label = ui_utils.format_short_name(path, duplicate_names, tabline_states.init_files)
 			end
 		end
-		local label = raw_label:gsub("%%", "%%%%")
-		parts[#parts + 1] = string.format(
-			"%%%d@v:lua.terminal_click_tab_callback@%%#%s#%s%s%%#%s#%d:%s %%X%%%d@v:lua.terminal_close_tab_callback@%%#%s#%s%%X%%*",
-			entry.buf,
-			icon_hl,
-			states.icons.separator,
-			icon,
-			tab_hl,
-			i,
-			label,
-			entry.buf,
-			close_hl,
-			states.icons.close
-		)
+		local raw_text = string.format("%d:%s ", i, raw_label)
+		local body_width = sep_width + api.nvim_strwidth(icon) + api.nvim_strwidth(raw_text)
+		specs[entry.buf] = {
+			buf = entry.buf,
+			is_agy = is_agy,
+			icon = icon,
+			raw_icon_hl = raw_icon_hl,
+			escaped_text = raw_text:gsub("%%", "%%%%"),
+			body_width = body_width,
+			total_width = body_width + close_width,
+		}
 	end
-	vim.wo[states.win].winbar = table.concat(parts) .. "%#TabLineFill#%="
+	states.term_specs = specs
+
+	local win_width = api.nvim_win_get_width(states.win)
+	local start_idx, end_idx, left_str, left_len, right_str = ui_utils.trim_overflow_items(
+		states.terms,
+		active_idx,
+		win_width,
+		function(entry)
+			return specs[entry.buf].total_width
+		end
+	)
+
+	local visible = {}
+	for idx = start_idx, end_idx do
+		visible[#visible + 1] = states.terms[idx]
+	end
+	states.visible_terms = visible
+	states.left_overflow_str = left_str
+	states.left_overflow_length = left_len
+	states.right_overflow_str = right_str
+
+	render_winbar_string()
+	if ui_utils.has_mouse_moved() and update_hover_state() then
+		render_winbar_string()
+	end
 end
 
 M.switch_to = function(term_buf, enter_insert)
@@ -407,6 +546,7 @@ local function hide_window()
 		pcall(api.nvim_win_close, states.win, true)
 		states.win = nil
 		states.mode = nil
+		clear_hover_state()
 	end
 end
 
@@ -532,6 +672,7 @@ M.on_win_closed = function(closed_win)
 	if states.win and closed_win == states.win then
 		states.win = nil
 		states.mode = nil
+		clear_hover_state()
 	end
 end
 

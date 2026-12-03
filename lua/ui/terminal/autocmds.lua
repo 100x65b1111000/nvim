@@ -39,3 +39,10 @@ vim.api.nvim_create_autocmd("TermClose", {
 		end)
 	end,
 })
+
+vim.api.nvim_create_autocmd({ "WinResized", "VimResized" }, {
+	group = terminal_group,
+	callback = function()
+		require("ui.terminal.utils").render_winbar()
+	end,
+})

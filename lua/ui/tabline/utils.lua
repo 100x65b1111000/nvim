@@ -12,7 +12,6 @@ local nvim_get_current_buf = api.nvim_get_current_buf
 local nvim_buf_delete = api.nvim_buf_delete
 local nvim_get_mode = api.nvim_get_mode
 local timer_fn = utils.timer_fn
-local generate_highlight = utils.generate_highlight
 local find_index = utils.find_index
 local fnamemodify = fn.fnamemodify
 local schedule = vim.schedule
@@ -54,34 +53,7 @@ end
 
 --@param state integer
 local function generate_tabline_highlight(source, state, opts, new_name, extra_opts)
-	if new_name and states.cache.highlights[new_name] then
-		return new_name
-	end
-	local suffix, prefix, brightness_bg, brightness_fg = nil, nil, 0, 0
-	if state == states.BufferStates.ACTIVE then
-		suffix, prefix, brightness_bg, brightness_fg = "Active", "TabLine", 10, 0
-	elseif state == states.BufferStates.INACTIVE then
-		suffix, prefix, brightness_bg, brightness_fg = "Inactive", "TabLine", 5, -25
-		extra_opts = vim.tbl_extend("force", extra_opts or {}, { saturation_bg = -10, saturation_fg = -10 })
-	elseif state == states.BufferStates.NONE then
-		suffix, prefix, brightness_bg, brightness_fg = "None", "TabLine", 0, -25
-	elseif state == states.BufferStates.MISC then
-		suffix, prefix, brightness_bg, brightness_fg = "None", "TabLine", 6, 0
-		extra_opts = vim.tbl_extend("force", extra_opts or {}, { saturation_bg = -10, saturation_fg = -10 })
-	elseif state == states.BufferStates.HOVER then
-		suffix, prefix, brightness_bg, brightness_fg = "Hover", "TabLine", 12, 0
-	end
-	return generate_highlight(
-		source,
-		"TabLineFill",
-		opts,
-		brightness_bg,
-		brightness_fg,
-		prefix,
-		suffix,
-		new_name,
-		extra_opts
-	)
+	return utils.generate_tab_highlight(source, state, opts, "TabLine", new_name, extra_opts)
 end
 
 ---Gets the buffer state.
@@ -461,24 +433,15 @@ local function render_tabline_string()
 	vim.cmd.redrawtabline()
 end
 
-local function update_hover_state()
+local function update_hover_state(pos)
 	local showtabline = vim.o.showtabline
 	local tabline_visible = vim.g.ui_tabline_enabled
 		and (showtabline == 2 or (showtabline == 1 and #nvim_list_tabpages() > 1))
 	local hovered_buf, hovered_close_buf
 	if tabline_visible then
-		local pos = fn.getmousepos()
+		pos = pos or fn.getmousepos()
 		if pos.screenrow == 1 then
-			local col = pos.screencol
-			for _, region in ipairs(states.hover_regions) do
-				if col >= region.start_col and col <= region.end_col then
-					hovered_buf = region.bufnr
-					if col >= region.close_start_col then
-						hovered_close_buf = region.bufnr
-					end
-					break
-				end
-			end
+			hovered_buf, hovered_close_buf = utils.hit_test_hover_regions(states.hover_regions, pos.screencol)
 		end
 	end
 	if hovered_buf ~= states.hovered_buf or hovered_close_buf ~= states.hovered_close_buf then
@@ -490,36 +453,22 @@ local function update_hover_state()
 end
 
 M.setup_hover = function()
-	if states.hover_ns then
-		return
-	end
-	local mousemove = vim.keycode("<MouseMove>")
-	states.hover_ns = api.nvim_create_namespace("TabLineHover")
-	vim.on_key(function(key, typed)
-		if key ~= mousemove and typed ~= mousemove then
-			return
-		end
-		states.has_mouse_moved = true
-		if update_hover_state() then
+	utils.register_hover_handler("tabline", function(pos)
+		if update_hover_state(pos) then
 			schedule(function()
 				if vim.g.ui_tabline_enabled then
 					render_tabline_string()
 				end
 			end)
 		end
-		return ""
-	end, states.hover_ns)
+	end)
 end
 
 M.teardown_hover = function()
-	if states.hover_ns then
-		vim.on_key(nil, states.hover_ns)
-		states.hover_ns = nil
-	end
+	utils.unregister_hover_handler("tabline")
 	states.hovered_buf = nil
 	states.hovered_close_buf = nil
 	states.hover_regions = {}
-	states.has_mouse_moved = false
 end
 
 ---Updates the global tabline buffer string.
@@ -711,7 +660,7 @@ M.refresh_tabline = function(opts)
 		refresh_tabpages_sync()
 		refresh_buffers_sync()
 		render_tabline_string()
-		if states.has_mouse_moved and update_hover_state() then
+		if utils.has_mouse_moved() and update_hover_state() then
 			render_tabline_string()
 		end
 	end

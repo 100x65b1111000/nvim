@@ -28,9 +28,11 @@ M.setup = function(opts)
 	states.active_config = vim.tbl_deep_extend("force", states.default_config, opts)
 	if states.active_config.enabled then
 		require("ui.terminal.autocmds")
+		require("ui.terminal.utils").setup_hover()
 		set_keymaps()
 		vim.g.ui_terminal_enabled = true
 	else
+		require("ui.terminal.utils").teardown_hover()
 		vim.g.ui_terminal_enabled = false
 	end
 end

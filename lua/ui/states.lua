@@ -1,6 +1,7 @@
 local M = {}
 
 M.cache = { highlights = {}, fileicons = {} }
+M.hover = { ns = nil, handlers = {}, has_mouse_moved = false }
 
 --- *** Tabline Cache ***
 M.tabline_states = {}
@@ -91,8 +92,6 @@ M.tabline_states.tabline_tabpage_timer = nil
 M.tabline_states.hovered_buf = nil
 M.tabline_states.hovered_close_buf = nil
 M.tabline_states.hover_regions = {}
-M.tabline_states.hover_ns = nil
-M.tabline_states.has_mouse_moved = false
 
 M.statusline_states = {}
 
@@ -233,6 +232,14 @@ M.terminal_states = {
 	last_mode = "horizontal",
 	active_buf = nil,
 	terms = {},
+	visible_terms = {},
+	term_specs = {},
+	left_overflow_str = "",
+	left_overflow_length = 0,
+	right_overflow_str = "",
+	hovered_buf = nil,
+	hovered_close_buf = nil,
+	hover_regions = {},
 	cache = {
 		highlights = M.cache.highlights,
 	},

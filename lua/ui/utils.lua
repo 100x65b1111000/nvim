@@ -355,6 +355,203 @@ M.generate_highlight = function(
 	return hl_group
 end
 
+local TAB_STATE_SPECS = {
+	[states.tabline_states.BufferStates.ACTIVE] = { "Active", 10, 0 },
+	[states.tabline_states.BufferStates.INACTIVE] = { "Inactive", 5, -25, { saturation_bg = -10, saturation_fg = -10 } },
+	[states.tabline_states.BufferStates.NONE] = { "None", 0, -25 },
+	[states.tabline_states.BufferStates.MISC] = { "None", 6, 0, { saturation_bg = -10, saturation_fg = -10 } },
+	[states.tabline_states.BufferStates.HOVER] = { "Hover", 12, 0 },
+}
+
+---Generates a highlight group for tabline/winbar items from a BufferStates value.
+---@param source_fg string
+---@param state integer
+---@param opts? table
+---@param prefix? string
+---@param new_name? string
+---@param extra_opts? table
+---@param suffix_to_new_name? boolean When true, appends state suffix to `new_name`.
+---@return string
+M.generate_tab_highlight = function(source_fg, state, opts, prefix, new_name, extra_opts, suffix_to_new_name)
+	local spec = TAB_STATE_SPECS[state]
+	local suffix, brightness_bg, brightness_fg, state_extra = spec[1], spec[2], spec[3], spec[4]
+	if new_name and suffix_to_new_name then
+		new_name = new_name .. suffix
+	end
+	if new_name and states.cache.highlights[new_name] then
+		return new_name
+	end
+	if state_extra then
+		extra_opts = vim.tbl_extend("force", extra_opts or {}, state_extra)
+	end
+	return M.generate_highlight(
+		source_fg,
+		"TabLineFill",
+		opts,
+		brightness_bg,
+		brightness_fg,
+		prefix,
+		suffix,
+		new_name,
+		extra_opts
+	)
+end
+
+---@return boolean
+M.has_mouse_moved = function()
+	return states.hover.has_mouse_moved
+end
+
+---Registers a shared `<MouseMove>` callback and enables `mousemoveevent`.
+---@param name string
+---@param callback fun(pos: vim.fn.getmousepos.ret)
+M.register_hover_handler = function(name, callback)
+	states.hover.handlers[name] = callback
+	vim.o.mousemoveevent = true
+	if states.hover.ns then
+		return
+	end
+	local mousemove = vim.keycode("<MouseMove>")
+	states.hover.ns = vim.api.nvim_create_namespace("CustomUIHover")
+	vim.on_key(function(key, typed)
+		if key ~= mousemove and typed ~= mousemove then
+			return
+		end
+		states.hover.has_mouse_moved = true
+		local pos = vim.fn.getmousepos()
+		for _, cb in pairs(states.hover.handlers) do
+			cb(pos)
+		end
+		return ""
+	end, states.hover.ns)
+end
+
+---Unregisters a `<MouseMove>` callback and tears down `vim.on_key` when idle.
+---@param name string
+M.unregister_hover_handler = function(name)
+	states.hover.handlers[name] = nil
+	if next(states.hover.handlers) == nil and states.hover.ns then
+		vim.on_key(nil, states.hover.ns)
+		states.hover.ns = nil
+		states.hover.has_mouse_moved = false
+	end
+end
+
+---Finds the hovered item and close icon for a 1-based tab column.
+---@param regions { bufnr: integer, start_col: integer, close_start_col: integer, end_col: integer }[]
+---@param col integer
+---@return integer? hovered_buf
+---@return integer? hovered_close_buf
+M.hit_test_hover_regions = function(regions, col)
+	for _, region in ipairs(regions) do
+		if col >= region.start_col and col <= region.end_col then
+			return region.bufnr, (col >= region.close_start_col) and region.bufnr or nil
+		end
+	end
+	return nil, nil
+end
+
+---Builds left/right overflow indicator strings and their evaluated widths.
+---@param left_dist integer
+---@param right_dist integer
+---@return string left_str
+---@return integer left_len
+---@return string right_str
+---@return integer right_len
+M.format_overflow_indicators = function(left_dist, right_dist)
+	local icons = states.tabline_states.icons
+	local left_str, left_len = "", 0
+	local right_str, right_len = "", 0
+	if left_dist > 0 then
+		left_str = string.format(
+			"%s%s%s %d %%* ",
+			"%#TabLineOverflowIndicator#",
+			icons.left_overflow_indicator,
+			"%#TabLineOverflowCount#",
+			left_dist
+		)
+		left_len = vim.api.nvim_eval_statusline(left_str, { use_tabline = true }).width
+	end
+	if right_dist > 0 then
+		right_str = string.format(
+			" %s %d %s%s%%*",
+			"%#TabLineOverflowCount#",
+			right_dist,
+			"%#TabLineOverflowIndicator#",
+			icons.right_overflow_indicator
+		)
+		right_len = vim.api.nvim_eval_statusline(right_str, { use_tabline = true }).width
+	end
+	return left_str, left_len, right_str, right_len
+end
+
+---Selects a contiguous slice around `active_idx` fitting within `max_width`.
+---@generic T
+---@param items T[]
+---@param active_idx integer
+---@param max_width integer
+---@param get_width fun(item: T): integer
+---@return integer start_idx
+---@return integer end_idx
+---@return string left_str
+---@return integer left_len
+---@return string right_str
+---@return integer right_len
+M.trim_overflow_items = function(items, active_idx, max_width, get_width)
+	local count = #items
+	if count == 0 then
+		return 1, 0, "", 0, "", 0
+	end
+
+	local total_width = 0
+	for _, item in ipairs(items) do
+		total_width = total_width + get_width(item)
+	end
+	if total_width <= max_width or count == 1 then
+		return 1, count, "", 0, "", 0
+	end
+
+	active_idx = math.max(1, math.min(count, active_idx or 1))
+	local start_idx, end_idx = active_idx, active_idx
+	local left_str, left_len, right_str, right_len = "", 0, "", 0
+
+	for _ = 1, 3 do
+		local avail = max_width - left_len - right_len
+		start_idx, end_idx = active_idx, active_idx
+		local occupied = get_width(items[active_idx])
+		local left_space, right_space = 0, 0
+
+		while occupied <= avail do
+			local left_w = start_idx > 1 and get_width(items[start_idx - 1]) or 0
+			local right_w = end_idx < count and get_width(items[end_idx + 1]) or 0
+			local can_left = left_w > 0 and (occupied + left_w <= avail)
+			local can_right = right_w > 0 and (occupied + right_w <= avail)
+
+			if can_left and (not can_right or left_space <= right_space) then
+				start_idx = start_idx - 1
+				left_space = left_space + left_w
+				occupied = occupied + left_w
+			elseif can_right then
+				end_idx = end_idx + 1
+				right_space = right_space + right_w
+				occupied = occupied + right_w
+			else
+				break
+			end
+		end
+
+		local n_left_str, n_left_len, n_right_str, n_right_len =
+			M.format_overflow_indicators(start_idx - 1, count - end_idx)
+		if n_left_len == left_len and n_right_len == right_len then
+			left_str, left_len, right_str, right_len = n_left_str, n_left_len, n_right_str, n_right_len
+			break
+		end
+		left_str, left_len, right_str, right_len = n_left_str, n_left_len, n_right_str, n_right_len
+	end
+
+	return start_idx, end_idx, left_str, left_len, right_str, right_len
+end
+
 ---@param candidates string[]
 ---@param fallback_hex string
 ---@return string
