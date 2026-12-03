@@ -530,6 +530,11 @@ M.on_win_enter = function()
 		return
 	end
 
+	local cfg = states.active_config or states.default_config
+	if not cfg.open_for_buffer then
+		return
+	end
+
 	local prev_win = fn.win_getid(fn.winnr("#"))
 	if not (prev_win and prev_win ~= 0 and prev_win ~= states.win and api.nvim_win_is_valid(prev_win)) then
 		return

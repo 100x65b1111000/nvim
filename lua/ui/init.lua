@@ -5,7 +5,7 @@ local default_config = {
 	statusline = { enabled = true },
 	tabline = { enabled = true, hide_misc_buffers = false },
 	statuscolumn = { enabled = true },
-	terminal = { enabled = true },
+	terminal = { enabled = true, open_for_buffer = true },
 }
 
 local function refresh_ui(opts)

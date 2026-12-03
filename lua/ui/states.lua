@@ -214,6 +214,7 @@ M.statusline_states.lsp_spinner_timer = nil
 M.terminal_states = {
 	default_config = {
 		enabled = true,
+		open_for_buffer = true,
 		split_height = 15,
 		vsplit_width = 60,
 		float_width = 0.6,
