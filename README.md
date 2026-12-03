@@ -230,6 +230,7 @@ require("ui").setup({
                 <tr><td><code>&lt;leader&gt;wT</code> / <code>&lt;leader&gt;ww</code> / <code>&lt;leader&gt;wx</code></td><td>Break to tab / switch / swap window</td></tr>
                 <tr><td><code>&lt;leader&gt;w+/-/_/&gt;/&lt;/|/=</code></td><td>Resize / equalize windows</td></tr>
                 <tr><td><code>&lt;leader&gt;th</code> / <code>&lt;leader&gt;tv</code> / <code>&lt;leader&gt;tf</code></td><td>Open terminal (split / vsplit / float)</td></tr>
+                <tr><td><code>&lt;leader&gt;ta</code></td><td>Open Antigravity in git root / cwd (vertical split)</td></tr>
                 <tr><td><code>&lt;leader&gt;hv</code> / <code>&lt;leader&gt;hh</code></td><td>Open help (vertical / horizontal split)</td></tr>
                 <tr><td><code>&lt;C-j&gt;</code> / <code>&lt;C-k&gt;</code></td><td>Move current line down / up</td></tr>
                 <tr><td><code>&lt;C-S-R&gt;</code></td><td>Restart Neovim</td></tr>
