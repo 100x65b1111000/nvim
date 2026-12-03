@@ -30,6 +30,7 @@ M.tabline_states.BufferStates = {
 	INACTIVE = 2,
 	NONE = 3,
 	MISC = 4, -- Added for miscellaneous states like modified inactive
+	HOVER = 5,
 }
 
 M.tabline_states.tabline_buf_str_max_width = math.huge
@@ -86,6 +87,12 @@ M.tabline_states.tabpages_str_length = 0
 M.tabline_states.tabline_update_buffer_string_timer = nil
 M.tabline_states.tabline_update_buffer_info_timer = nil
 M.tabline_states.tabline_tabpage_timer = nil
+
+M.tabline_states.hovered_buf = nil
+M.tabline_states.hovered_close_buf = nil
+M.tabline_states.hover_regions = {}
+M.tabline_states.hover_ns = nil
+M.tabline_states.has_mouse_moved = false
 
 M.statusline_states = {}
 

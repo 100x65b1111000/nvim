@@ -302,7 +302,7 @@ end
 ---@param prefix? string The hl_group name's prefix
 ---@param suffix? string The hl_group name's suffix
 ---@param new_name? string The new highlight group name.
----@param extra_opts? {use_fg_for_bg: boolean, use_bg_for_fg: boolean} Extra opts for misc purposes
+---@param extra_opts? {use_fg_for_bg?: boolean, use_bg_for_fg?: boolean, saturation_bg?: number, saturation_fg?: number} Extra opts for misc purposes
 ---@return string The name of the generated highlight group.
 M.generate_highlight = function(
 	source_fg,
@@ -340,8 +340,10 @@ M.generate_highlight = function(
 	local fg = "#" .. string.format("%06x", fg_int)
 	local bg = "#" .. string.format("%06x", bg_int)
 
-	bg = M.alter_hex_color(bg, effective_brightness_bg)
-	fg = M.alter_hex_color(fg, brightness_fg, math.floor(brightness_fg * 1.75))
+	local sat_bg = extra_opts and extra_opts.saturation_bg or nil
+	local sat_fg = math.floor(brightness_fg * 1.75) + (extra_opts and extra_opts.saturation_fg or 0)
+	bg = M.alter_hex_color(bg, effective_brightness_bg, sat_bg)
+	fg = M.alter_hex_color(fg, brightness_fg, sat_fg)
 	suffix = suffix or ""
 	prefix = prefix or ""
 	local hl_opts = vim.tbl_extend("force", { fg = fg, bg = bg }, opts)
@@ -434,6 +436,7 @@ M.setup_highlights = function()
 		TabLineOverflowIndicator = { fg = tab_bg, bg = orange },
 		TabLineOverflowCount = { fg = orange, bg = tab_count_bg },
 		TabLineJumpChar = { fg = tab_bg, bg = red, bold = true },
+		TabLineCloseButtonHover = { fg = tab_bg, bg = red, bold = true },
 	}
 
 	for name, hl_opts in pairs(groups) do

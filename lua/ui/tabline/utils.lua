@@ -62,10 +62,14 @@ local function generate_tabline_highlight(source, state, opts, new_name, extra_o
 		suffix, prefix, brightness_bg, brightness_fg = "Active", "TabLine", 10, 0
 	elseif state == states.BufferStates.INACTIVE then
 		suffix, prefix, brightness_bg, brightness_fg = "Inactive", "TabLine", 5, -25
+		extra_opts = vim.tbl_extend("force", extra_opts or {}, { saturation_bg = -10, saturation_fg = -10 })
 	elseif state == states.BufferStates.NONE then
 		suffix, prefix, brightness_bg, brightness_fg = "None", "TabLine", 0, -25
 	elseif state == states.BufferStates.MISC then
 		suffix, prefix, brightness_bg, brightness_fg = "None", "TabLine", 6, 0
+		extra_opts = vim.tbl_extend("force", extra_opts or {}, { saturation_bg = -10, saturation_fg = -10 })
+	elseif state == states.BufferStates.HOVER then
+		suffix, prefix, brightness_bg, brightness_fg = "Hover", "TabLine", 12, 0
 	end
 	return generate_highlight(
 		source,
@@ -119,39 +123,45 @@ local get_file_icon = function(bufnr)
 	return utils.get_buf_icon(bufnr, "", "TabLineFill")
 end
 
----Gets the close button string.
+---Gets the close button string and display width.
 ---@param bufnr integer The buffer number.
-local function get_close_button(bufnr)
+---@param is_hovered? boolean Whether the buffer is hovered.
+---@param is_close_hovered? boolean Whether the close icon is hovered.
+---@return string, integer
+local function get_close_button(bufnr, is_hovered, is_close_hovered)
 	if states.buffers_spec[bufnr] and states.jump_mode_enabled then
 		if states.buffers_spec[bufnr].close_btn then
-			return states.buffers_spec[bufnr].close_btn
+			return states.buffers_spec[bufnr].close_btn, nvim_strwidth(states.icons.close)
 		end
 	end
 	local close_button_str = "%%%d@v:lua.tabline_close_button_callback@%%#%s#%s%%X"
-	local close_btn_inactive_hl =
-		generate_tabline_highlight("PreProc", states.BufferStates.INACTIVE, {}, "TabLineCloseButtonInactive")
+	local is_active = bufnr == nvim_get_current_buf()
+	local is_insert = nvim_get_mode().mode == "i" and is_active
+	local is_modified = nvim_get_option_value("modified", { buf = bufnr })
+	local icon = (is_insert or is_modified) and states.icons.active_dot or states.icons.close
 
-	if nvim_get_mode().mode == "i" and bufnr == nvim_get_current_buf() then
-		local close_btn_insert_mode_hl =
-			generate_tabline_highlight("String", states.BufferStates.ACTIVE, {}, "TabLineDotActive")
-		return string.format(close_button_str, bufnr, close_btn_insert_mode_hl, states.icons.active_dot)
-	elseif nvim_get_option_value("modified", { buf = bufnr }) and bufnr == nvim_get_current_buf() then
-		local close_btn_modified_hl =
-			generate_tabline_highlight("Constant", states.BufferStates.ACTIVE, {}, "TabLineModifiedActive")
-		return string.format(close_button_str, bufnr, close_btn_modified_hl, states.icons.active_dot)
-	end
-	if nvim_get_option_value("modified", { buf = bufnr }) then
-		local close_btn_modified_hl =
-			generate_tabline_highlight("Constant", states.BufferStates.MISC, {}, "TabLineModifiedInactive")
-		return string.format(close_button_str, bufnr, close_btn_modified_hl, states.icons.active_dot)
-	end
-	if bufnr == nvim_get_current_buf() then
-		local close_btn_active_hl =
-			generate_tabline_highlight("PreProc", states.BufferStates.ACTIVE, {}, "TabLineCloseButtonActive")
-		return string.format(close_button_str, bufnr, close_btn_active_hl, states.icons.close)
+	local hl
+	if is_close_hovered then
+		hl = "TabLineCloseButtonHover"
+	elseif is_insert then
+		hl = generate_tabline_highlight("String", states.BufferStates.ACTIVE, {}, "TabLineDotActive")
+	elseif is_modified and is_active then
+		hl = generate_tabline_highlight("Constant", states.BufferStates.ACTIVE, {}, "TabLineModifiedActive")
+	elseif is_modified then
+		if is_hovered then
+			hl = generate_tabline_highlight("Constant", states.BufferStates.HOVER, {}, "TabLineModifiedHover")
+		else
+			hl = generate_tabline_highlight("Constant", states.BufferStates.MISC, {}, "TabLineModifiedInactive")
+		end
+	elseif is_active then
+		hl = generate_tabline_highlight("PreProc", states.BufferStates.ACTIVE, {}, "TabLineCloseButtonActive")
+	elseif is_hovered then
+		hl = generate_tabline_highlight("PreProc", states.BufferStates.HOVER, {}, "TabLineCloseButtonBufHover")
+	else
+		hl = generate_tabline_highlight("PreProc", states.BufferStates.INACTIVE, {}, "TabLineCloseButtonInactive")
 	end
 
-	return string.format(close_button_str, bufnr, close_btn_inactive_hl, states.icons.close)
+	return string.format(close_button_str, bufnr, hl, icon), nvim_strwidth(icon)
 end
 
 _G.tabline_click_buffer_callback = function(bufnr)
@@ -186,23 +196,25 @@ end
 local function get_buffer_info(bufnr)
 	local buf_name = process_buffer_name(bufnr)
 	local state = get_buffer_state(bufnr)
-	local icon, icon_hl = get_file_icon(bufnr)
+	local icon, raw_icon_hl = get_file_icon(bufnr)
 	icon = icon .. " "
-	icon_hl = generate_tabline_highlight(icon_hl, state, {}, nil)
+	local icon_hl = generate_tabline_highlight(raw_icon_hl, state, {}, nil)
 	local left_padding, right_padding = get_lr_padding(buf_name)
-	local length = nvim_strwidth(buf_name)
-		+ nvim_strwidth(states.icons.separator)
-		+ nvim_strwidth(icon)
+	local body_width = nvim_strwidth(states.icons.separator)
 		+ nvim_strwidth(left_padding)
+		+ nvim_strwidth(icon)
+		+ nvim_strwidth(buf_name)
 		+ nvim_strwidth(right_padding)
-		+ nvim_strwidth(states.icons.close)
-	local close_btn = get_close_button(bufnr)
+	local close_btn, close_width = get_close_button(bufnr)
+	local length = body_width + close_width
 	return {
 		buf_name = buf_name,
 		padding_length = #left_padding + #right_padding,
+		raw_icon_hl = raw_icon_hl,
 		icon_hl = icon_hl,
 		icon = icon,
 		length = length,
+		body_width = body_width,
 		state = state,
 		left_padding = left_padding,
 		right_padding = right_padding,
@@ -336,8 +348,9 @@ M.fetch_visible_buffers = fetch_visible_buffers
 
 ---Gets buffer highlight.
 ---@param bufnr integer The buffer number.
+---@param is_hovered? boolean Whether the unfocused buffer is hovered.
 ---@return string The highlight group name.
-local function get_buffer_highlight(bufnr) -- changed from get_buf_hl
+local function get_buffer_highlight(bufnr, is_hovered) -- changed from get_buf_hl
 	if nvim_get_current_buf() == bufnr then
 		return generate_tabline_highlight(
 			"TabLineFill",
@@ -345,6 +358,9 @@ local function get_buffer_highlight(bufnr) -- changed from get_buf_hl
 			{ italic = true, bold = true },
 			"TabLineActive"
 		)
+	end
+	if is_hovered then
+		return generate_tabline_highlight("TabLineFill", states.BufferStates.HOVER, {}, "TabLineHover")
 	end
 	return generate_tabline_highlight("TabLineFill", states.BufferStates.INACTIVE, {}, "TabLineInactive")
 end
@@ -382,33 +398,57 @@ end
 ---Generates the buffer string for the tabline.
 ---@param bufnr integer The buffer number.
 ---@return string The formatted buffer string.
+---@return integer? body_width
+---@return integer? total_width
 local function generate_buffer_string(bufnr)
 	local buf_spec = states.buffers_spec[bufnr] or get_buffer_info(bufnr)
 	if not buf_spec then
 		return ""
 	end
-	local buf_hl = get_buffer_highlight(bufnr)
+	local is_active = nvim_get_current_buf() == bufnr
+	local is_hovered = not is_active and states.hovered_buf == bufnr
+	local is_close_hovered = states.hovered_close_buf == bufnr
+	local state = is_active and states.BufferStates.ACTIVE
+		or (is_hovered and states.BufferStates.HOVER or states.BufferStates.INACTIVE)
+	local icon_hl = buf_spec.raw_icon_hl and generate_tabline_highlight(buf_spec.raw_icon_hl, state, {}, nil)
+		or buf_spec.icon_hl
+	local buf_hl = get_buffer_highlight(bufnr, is_hovered)
+	local close_btn, close_width = get_close_button(bufnr, is_hovered, is_close_hovered)
 	local left_padding, right_padding = buf_spec.left_padding, buf_spec.right_padding
 	local buf_string = string.format(
 		"%%%d@v:lua.tabline_click_buffer_callback@%%#%s#%s%s%s%%#%s#%s%s%%X%s%%*",
 		bufnr,
-		buf_spec.icon_hl,
+		icon_hl,
 		states.icons.separator,
 		left_padding,
 		buf_spec.icon,
 		buf_hl,
 		buf_spec.buf_name,
 		right_padding,
-		buf_spec.close_btn
+		close_btn
 	)
-	return buf_string
+	local body_width = buf_spec.body_width or (buf_spec.length - close_width)
+	return buf_string, body_width, body_width + close_width
 end
 
 local function render_tabline_string()
 	local parts = {}
+	local regions = {}
+	local col = states.left_overflow_idicator_length + 1
 	for _, bufnr in ipairs(states.visible_buffers) do
-		parts[#parts + 1] = generate_buffer_string(bufnr)
+		local buf_str, body_width, total_width = generate_buffer_string(bufnr)
+		parts[#parts + 1] = buf_str
+		if total_width and total_width > 0 then
+			regions[#regions + 1] = {
+				bufnr = bufnr,
+				start_col = col,
+				close_start_col = col + body_width,
+				end_col = col + total_width - 1,
+			}
+			col = col + total_width
+		end
 	end
+	states.hover_regions = regions
 
 	states.cache.tabline_string = string.format(
 		"%s%s%s%s%s",
@@ -419,6 +459,67 @@ local function render_tabline_string()
 		states.tabpages_str
 	)
 	vim.cmd.redrawtabline()
+end
+
+local function update_hover_state()
+	local showtabline = vim.o.showtabline
+	local tabline_visible = vim.g.ui_tabline_enabled
+		and (showtabline == 2 or (showtabline == 1 and #nvim_list_tabpages() > 1))
+	local hovered_buf, hovered_close_buf
+	if tabline_visible then
+		local pos = fn.getmousepos()
+		if pos.screenrow == 1 then
+			local col = pos.screencol
+			for _, region in ipairs(states.hover_regions) do
+				if col >= region.start_col and col <= region.end_col then
+					hovered_buf = region.bufnr
+					if col >= region.close_start_col then
+						hovered_close_buf = region.bufnr
+					end
+					break
+				end
+			end
+		end
+	end
+	if hovered_buf ~= states.hovered_buf or hovered_close_buf ~= states.hovered_close_buf then
+		states.hovered_buf = hovered_buf
+		states.hovered_close_buf = hovered_close_buf
+		return true
+	end
+	return false
+end
+
+M.setup_hover = function()
+	if states.hover_ns then
+		return
+	end
+	local mousemove = vim.keycode("<MouseMove>")
+	states.hover_ns = api.nvim_create_namespace("TabLineHover")
+	vim.on_key(function(key, typed)
+		if key ~= mousemove and typed ~= mousemove then
+			return
+		end
+		states.has_mouse_moved = true
+		if update_hover_state() then
+			schedule(function()
+				if vim.g.ui_tabline_enabled then
+					render_tabline_string()
+				end
+			end)
+		end
+		return ""
+	end, states.hover_ns)
+end
+
+M.teardown_hover = function()
+	if states.hover_ns then
+		vim.on_key(nil, states.hover_ns)
+		states.hover_ns = nil
+	end
+	states.hovered_buf = nil
+	states.hovered_close_buf = nil
+	states.hover_regions = {}
+	states.has_mouse_moved = false
 end
 
 ---Updates the global tabline buffer string.
@@ -473,6 +574,7 @@ end
 M.initialize_tabline = function(opts)
 	states.active_config = states.active_config or vim.tbl_deep_extend("force", states.default_config, opts or {})
 	M.set_keymaps()
+	M.setup_hover()
 	M.refresh_tabline({ immediate = true })
 end
 
@@ -609,6 +711,9 @@ M.refresh_tabline = function(opts)
 		refresh_tabpages_sync()
 		refresh_buffers_sync()
 		render_tabline_string()
+		if states.has_mouse_moved and update_hover_state() then
+			render_tabline_string()
+		end
 	end
 
 	if opts and opts.immediate then
