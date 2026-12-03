@@ -370,14 +370,12 @@ _G.tabline_close_button_callback = function(bufnr)
 	schedule(function()
 		if api.nvim_buf_is_valid(bufnr) then
 			utils.replace_win_buf(bufnr)
-			vim.lsp.inlay_hint.enable(false, { bufnr = bufnr }) -- disable inlay hints prior deleting the buffer
+			if package.loaded["vim.lsp"] then
+				vim.lsp.inlay_hint.enable(false, { bufnr = bufnr }) -- disable inlay hints prior deleting the buffer
+			end
 			nvim_buf_delete(bufnr, { force = force })
 		end
-		states.buffers_list = get_tabline_buffers_list(nvim_list_bufs())
-		states.buffers_spec = get_buffers_with_specs(states.buffers_list)
-		local bufs = states.buffers_list
-		local buf_specs = states.buffers_spec
-		fetch_visible_buffers(nvim_get_current_buf(), bufs, buf_specs)
+		M.refresh_tabline({ immediate = true })
 	end)
 end
 
