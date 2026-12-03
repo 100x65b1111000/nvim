@@ -49,13 +49,13 @@ M.config = function()
 				},
 				WinSeparator = {
 					bg = c.sumiInk3,
-					fg = c.sumiInk6
+					fg = c.sumiInk6,
 				},
 				WinBar = {
-					bg = c.sumiInk1
+					bg = c.sumiInk1,
 				},
 				WinBarNC = {
-					bg = c.sumiInk0
+					bg = c.sumiInk0,
 				},
 				CursorLineNr = {
 					-- winblend = 50
@@ -85,7 +85,7 @@ M.config = function()
 				},
 				StatusLine = {
 					bg = c.sumiInk1,
-					fg = c.fujiWhite
+					fg = c.fujiWhite,
 				},
 				MiniFilesTitle = {
 					fg = c.springViolet1,
@@ -134,30 +134,30 @@ M.config = function()
 					bg = c.sakuraPink,
 				},
 				DashboardMRUIcon = {
-					fg = c.roninYellow
+					fg = c.roninYellow,
 				},
 				DashboardMRUTitle = {
-					fg = c.oniViolet2
+					fg = c.oniViolet2,
 				},
 				DashboardProjectTitle = {
-					fg = c.oniViolet2
+					fg = c.oniViolet2,
 				},
 				DashboardProjectTitleIcon = {
-					fg = c.surimiOrange
+					fg = c.surimiOrange,
 				},
 				DashboardProjectIcon = {
-					fg = c.surimiOrange
+					fg = c.surimiOrange,
 				},
 				DashboardHeader = {
-					fg = c.springBlue
+					fg = c.springBlue,
 				},
 				DashboardFooter = {
-					fg = c.oniViolet
+					fg = c.oniViolet,
 				},
 				SnacksPickerInputTitle = {
 					fg = c.sakuraPink,
 					bg = c.sumiInk0,
-					reverse = true
+					reverse = true,
 				},
 				SnacksPickerPreview = {
 					bg = c.sumiInk0,
@@ -165,15 +165,15 @@ M.config = function()
 				SnacksPickerPreviewTitle = {
 					fg = c.springGreen,
 					bg = c.sumiInk0,
-					reverse = true
+					reverse = true,
 				},
 				SnacksPickerPreviewBorder = {
 					bg = c.sumiInk0,
-					fg = c.sumiInk0
+					fg = c.sumiInk0,
 				},
 				SnacksPickerInput = {
 					bg = c.sumiInk4,
-					fg = c.oniViolet2
+					fg = c.oniViolet2,
 				},
 				SnacksPickerInputBorder = {
 					bg = c.sumiInk4,
@@ -185,7 +185,7 @@ M.config = function()
 				SnacksPickerListTitle = {
 					bg = c.sumiInk0,
 					fg = c.springViolet1,
-					reverse = true
+					reverse = true,
 				},
 				SnacksPickerListBorder = {
 					bg = c.sumiInk0,
@@ -195,26 +195,26 @@ M.config = function()
 					bg = c.sumiInk5,
 				},
 				WhichKeyNormal = {
-					bg = c.sumiInk0
+					bg = c.sumiInk0,
 				},
 				WhichKeyBorder = {
 					bg = c.sumiInk0,
-					fg = c.sumiInk0
+					fg = c.sumiInk0,
 				},
 				WhichKeyTitle = {
 					fg = c.sakuraPink,
 					bg = c.sumiInk0,
-					reverse = true
+					reverse = true,
 				},
 				BlinkCmpMenuBorder = {
 					bg = "none",
-					fg = c.sumiInk6
+					fg = c.sumiInk6,
 				},
 				["@markup.link.label.markdown_inline"] = {
 					underline = false,
 					bold = true,
-					fg = c.sakuraPink
-				}
+					fg = c.sakuraPink,
+				},
 			}
 		end,
 	})

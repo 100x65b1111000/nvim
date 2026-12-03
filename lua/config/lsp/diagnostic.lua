@@ -36,12 +36,7 @@ d_config({
 		current_line = true,
 		format = function(diagnostic)
 			local code = diagnostic.code and string.format(" [%s]", diagnostic.code) or ""
-			return string.format(
-				"%s %s%s",
-				diagnostic_signs[diagnostic.severity] or "",
-				diagnostic.message,
-				code
-			)
+			return string.format("%s %s%s", diagnostic_signs[diagnostic.severity] or "", diagnostic.message, code)
 		end,
 	},
 	float = {

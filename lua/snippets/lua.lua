@@ -54,17 +54,19 @@ M.make_lua_snippets = function(s, i, fmt, f)
 				{ i(1, "key"), i(2, "val"), i(3, "table"), i(4, "-- do something") }
 			)
 		),
-		s("lazypluginspec", fmt('local P = {\n\t"<>"\n}\n\nreturn P', { i(1, "author/plugin") }, { delimiters = "<>" })),
-		s("whiledo", fmt("while {} do \n\t{}\nend\n", {i(1, "condition"), i(2, "-- do something")})),
-		s("then", fmt("then\n\t{}", { i(1, "-- do something")})),
-		s("thenend", fmt("then\n\t{}\nend", { i(1, "-- do something")})),
-		s("do", fmt("do\n\t{}", { i(1, "-- do something")})),
-		s("doend", fmt("do\n\t{}\nend", { i(1, "-- do something")})),
+		s(
+			"lazypluginspec",
+			fmt('local P = {\n\t"<>"\n}\n\nreturn P', { i(1, "author/plugin") }, { delimiters = "<>" })
+		),
+		s("whiledo", fmt("while {} do \n\t{}\nend\n", { i(1, "condition"), i(2, "-- do something") })),
+		s("then", fmt("then\n\t{}", { i(1, "-- do something") })),
+		s("thenend", fmt("then\n\t{}\nend", { i(1, "-- do something") })),
+		s("do", fmt("do\n\t{}", { i(1, "-- do something") })),
+		s("doend", fmt("do\n\t{}\nend", { i(1, "-- do something") })),
 		s("module", fmt("local M = {{}}\n\n{}\n\nreturn M", { i(1, "-- module body") })),
 		s("pcall", fmt("local ok, {} = pcall({}, {})", { i(1, "res"), i(2, "fn"), i(3, "args") })),
 		s("repeat", fmt("repeat\n\t{}\nuntil {}", { i(1, "-- do something"), i(2, "condition") })),
 	}
-
 end
 
 return M

@@ -181,7 +181,10 @@ local load_lsp_configs = function(dir)
 		end
 	end
 	if #failed_configs > 0 then
-		vim.notify("Skipped " .. #failed_configs .. " broken LSP config(s): " .. table.concat(failed_configs, ", "), vim.log.levels.WARN)
+		vim.notify(
+			"Skipped " .. #failed_configs .. " broken LSP config(s): " .. table.concat(failed_configs, ", "),
+			vim.log.levels.WARN
+		)
 	end
 	require("config.lsp.diagnostic")
 end

@@ -59,10 +59,10 @@ M.config = function()
 			}
 			hl.BlinkCmpMenuBorder = {
 				fg = c.comment,
-				bg = c.none
+				bg = c.none,
 			}
 			hl.BlinkCmpMenuSelection = {
-				link = "CursorLine"
+				link = "CursorLine",
 			}
 			-- hl.BlinkCmpMenu = {
 			-- 	bg = c.bg_float,
@@ -286,11 +286,11 @@ M.config = function()
 			}
 			hl.Pmenu = {
 				fg = c.fg,
-				bg =c.bg_dark1
+				bg = c.bg_dark1,
 			}
 			hl.PmenuBorder = {
 				fg = c.bg_dark1,
-				bg = c.bg_dark1
+				bg = c.bg_dark1,
 			}
 		end,
 	})

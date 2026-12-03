@@ -15,7 +15,7 @@ vim.lsp.config("lua_ls", {
 					vim.env.VIMRUNTIME .. "/lua",
 					"${3rd}/luv/library",
 					"/usr/share/hypr/stubs/hl.meta.lua",
-					vim.uv.os_homedir() .. "/.config/scroll/scroll.lua"
+					vim.uv.os_homedir() .. "/.config/scroll/scroll.lua",
 				},
 			},
 			completion = {
@@ -49,4 +49,4 @@ vim.lsp.config("lua_ls", {
 	},
 })
 
-vim.lsp.enable('lua_ls')
+vim.lsp.enable("lua_ls")

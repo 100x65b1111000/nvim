@@ -352,7 +352,8 @@ local function attach_events(p)
 				pat = rest
 			end
 			if ev_name then
-				p._triggers[#p._triggers + 1] = "event:" .. (type(ev_name) == "table" and table.concat(ev_name, ",") or ev_name)
+				p._triggers[#p._triggers + 1] = "event:"
+					.. (type(ev_name) == "table" and table.concat(ev_name, ",") or ev_name)
 				p._autocmds[#p._autocmds + 1] = api.nvim_create_autocmd(ev_name, {
 					group = lazy_group,
 					pattern = pat,
@@ -515,7 +516,8 @@ function M.status()
 			local trig = #p._triggers > 0 and table.concat(p._triggers, ", ") or "lazy/dependency"
 			pending[#pending + 1] = ("  [ ] %-24s -> %s"):format(name, trig)
 		else
-			local reason = not p.enabled_resolved and "disabled" or (not p.cond_resolved and "cond=false" or "not installed")
+			local reason = not p.enabled_resolved and "disabled"
+				or (not p.cond_resolved and "cond=false" or "not installed")
 			skipped[#skipped + 1] = ("  [-] %-24s (%s)"):format(name, reason)
 		end
 	end

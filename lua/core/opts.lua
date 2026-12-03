@@ -21,7 +21,7 @@ o.showtabline = 2
 o.termguicolors = true
 o.expandtab = false
 o.incsearch = true -- Makes search act like search in modern browsers
-o.inccommand = 'split'
+o.inccommand = "split"
 o.showmatch = true -- show matching brackets when text indicator is over theme
 o.smartindent = true
 o.smarttab = true
@@ -52,7 +52,7 @@ o.foldmethod = "manual"
 o.formatexpr = "v:lua.require'conform'.formatexpr()"
 vim.opt.sessionoptions:remove("blank")
 o.undodir = vim.fn.stdpath("cache") .. "/undo"
-o.winborder = '+,-,+,|,+,-,+,|'
+o.winborder = "+,-,+,|,+,-,+,|"
 
 api.nvim_create_augroup("AutoSave", {
 	clear = true,
@@ -64,7 +64,13 @@ api.nvim_create_autocmd({ "FocusLost", "InsertLeave" }, {
 	callback = function(args)
 		local buf = args.buf
 		local bo = vim.bo[buf]
-		if bo.modified and bo.modifiable and not bo.readonly and bo.buftype == "" and api.nvim_buf_get_name(buf) ~= "" then
+		if
+			bo.modified
+			and bo.modifiable
+			and not bo.readonly
+			and bo.buftype == ""
+			and api.nvim_buf_get_name(buf) ~= ""
+		then
 			vim.schedule(function()
 				if api.nvim_buf_is_valid(buf) and vim.bo[buf].modified then
 					api.nvim_buf_call(buf, function()
