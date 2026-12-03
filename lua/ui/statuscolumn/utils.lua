@@ -1,5 +1,6 @@
 local M = {}
 local api = vim.api
+local ui_utils = require("ui.utils")
 local extmark_cache = {}
 
 M.reset_cache = function(bufnr)
@@ -21,9 +22,9 @@ local function compute_folds(lnum)
 	local fold_level = vim.fn.foldlevel(lnum)
 	local is_fold_closed = vim.fn.foldclosed(lnum) == lnum and vim.fn.foldclosedend(lnum) ~= -1
 	if is_fold_closed then
-		return "%#Folded#%@v:lua.statuscolumn_click_fold_callback@ %T"
+		return "%#Folded#" .. ui_utils.wrap_click(" ", "statuscolumn_click_fold_callback")
 	elseif fold_level > vim.fn.foldlevel(lnum - 1) then
-		return "%@v:lua.statuscolumn_click_fold_callback@ %T"
+		return ui_utils.wrap_click(" ", "statuscolumn_click_fold_callback")
 	end
 	return ""
 end

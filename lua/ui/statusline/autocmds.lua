@@ -1,80 +1,106 @@
-local statusline_fetchers = vim.api.nvim_create_augroup("StatusLineFetchers", { clear = true })
+local api = vim.api
+local statusline_fetchers = api.nvim_create_augroup("StatusLineFetchers", { clear = true })
 
-vim.api.nvim_create_autocmd(
+---@param buf? integer
+---@return boolean
+local function is_file(buf)
+	buf = buf or 0
+	return api.nvim_buf_get_name(buf) ~= "" and vim.bo[buf].buftype == ""
+end
+
+local function fetch_git_for_buf()
+	if not is_file() then
+		return
+	end
+	if not require("ui.statusline.utils").is_module_enabled("git-status") or not require("ui.utils").get_git_root() then
+		return
+	end
+	require("ui.statusline.modules.git_status").fetch()
+end
+
+api.nvim_create_autocmd(
 	{ "BufReadPost", "BufWritePost", "FocusGained", "InsertLeave", "TermLeave", "CmdlineLeave" },
 	{
 		group = statusline_fetchers,
-		callback = function()
-			local utils = require("ui.statusline.utils")
-			if utils.buf_is_file() then
-				utils.fetch_git_file_stat()
-				utils.fetch_git_file_diff()
-				vim.schedule(function()
-					vim.cmd.redrawstatus()
-				end)
-			end
-		end,
+		callback = fetch_git_for_buf,
 	}
 )
 
-vim.api.nvim_create_autocmd({ "SessionLoadPost", "UIEnter" }, {
+api.nvim_create_autocmd({ "SessionLoadPost", "UIEnter" }, {
 	group = statusline_fetchers,
 	callback = function()
-		local utils = require("ui.statusline.utils")
-		if utils.buf_is_file() then
-			utils.fetch_git_file_stat()
-			utils.fetch_git_file_diff()
-			utils.fetch_git_branch()
-			utils.fetch_diagnostics()
-			utils.fetch_lsp_info()
-			vim.schedule(function()
-				vim.cmd.redrawstatus()
-			end)
+		if not is_file() then
+			return
+		end
+		local stl = require("ui.statusline.utils")
+		local in_git = require("ui.utils").get_git_root() ~= nil
+		if in_git and stl.is_module_enabled("git-status") then
+			require("ui.statusline.modules.git_status").fetch()
+		end
+		if in_git and stl.is_module_enabled("git-branch") then
+			require("ui.statusline.modules.git_branch").fetch()
+		end
+		if stl.is_module_enabled("diagnostic") and rawget(vim, "diagnostic") and next(vim.diagnostic.count(0)) ~= nil then
+			require("ui.statusline.modules.diagnostic").fetch()
+		end
+		if stl.is_module_enabled("lsp-info") and rawget(vim, "lsp") and #vim.lsp.get_clients({ bufnr = 0 }) > 0 then
+			require("ui.statusline.modules.lsp_info").fetch()
 		end
 	end,
 })
 
-vim.api.nvim_create_autocmd({ "BufEnter", "CmdlineLeave" }, {
+api.nvim_create_autocmd({ "BufEnter", "CmdlineLeave" }, {
 	group = statusline_fetchers,
 	callback = function()
-		local utils = require("ui.statusline.utils")
-		if utils.buf_is_file() then
-			utils.fetch_git_branch()
-			vim.schedule(function()
-				vim.cmd.redrawstatus()
-			end)
+		if not is_file() then
+			return
+		end
+		if require("ui.statusline.utils").is_module_enabled("git-branch") and require("ui.utils").get_git_root() then
+			require("ui.statusline.modules.git_branch").fetch()
 		end
 	end,
 })
 
-vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
+api.nvim_create_autocmd("BufFilePost", {
 	group = statusline_fetchers,
 	callback = function(ev)
-		require("ui.statusline.utils").fetch_lsp_info(ev.buf)
-	end,
-})
-
-vim.api.nvim_create_autocmd("LspProgress", {
-	group = statusline_fetchers,
-	callback = function(ev)
-		require("ui.statusline.utils").handle_lsp_progress(ev.data)
-	end,
-})
-
-vim.api.nvim_create_autocmd({ "DiagnosticChanged" }, {
-	group = statusline_fetchers,
-	callback = function()
-		local utils = require("ui.statusline.utils")
-		if utils.buf_is_file() then
-			utils.fetch_diagnostics()
-			vim.schedule(function()
-				vim.cmd.redrawstatus()
-			end)
+		if api.nvim_buf_is_valid(ev.buf) then
+			pcall(api.nvim_buf_del_var, ev.buf, "ui_git_root")
 		end
 	end,
 })
 
-vim.api.nvim_create_autocmd({ "ModeChanged" }, {
+api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
+	group = statusline_fetchers,
+	callback = function(ev)
+		if require("ui.statusline.utils").is_module_enabled("lsp-info") then
+			require("ui.statusline.modules.lsp_info").fetch(ev.buf)
+		end
+	end,
+})
+
+api.nvim_create_autocmd("LspProgress", {
+	group = statusline_fetchers,
+	callback = function(ev)
+		if require("ui.statusline.utils").is_module_enabled("lsp-info") then
+			require("ui.statusline.modules.lsp_info").handle_progress(ev.data)
+		end
+	end,
+})
+
+api.nvim_create_autocmd("DiagnosticChanged", {
+	group = statusline_fetchers,
+	callback = function()
+		if not is_file() then
+			return
+		end
+		if require("ui.statusline.utils").is_module_enabled("diagnostic") then
+			require("ui.statusline.modules.diagnostic").fetch()
+		end
+	end,
+})
+
+api.nvim_create_autocmd("ModeChanged", {
 	group = statusline_fetchers,
 	pattern = { "*[/:?]*" },
 	callback = function()

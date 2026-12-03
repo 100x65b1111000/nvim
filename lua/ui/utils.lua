@@ -60,6 +60,56 @@ M.find_index = function(tbl, n)
 	return 1
 end
 
+local DEFAULT_INIT_FILES = {
+	["init.lua"] = true,
+}
+
+local function normalize_tail(path)
+	local normalized = path ~= "/" and path:gsub("/+$", "") or path
+	return normalized, vim.fn.fnamemodify(normalized, ":t")
+end
+
+---Returns a set of tail filenames that appear more than once in `paths`.
+---@param paths string[]
+---@return table<string, boolean>
+M.find_duplicate_names = function(paths)
+	local seen = {}
+	local duplicates = {}
+	for _, path in ipairs(paths) do
+		if path ~= "" then
+			local _, short = normalize_tail(path)
+			if short ~= "" then
+				if seen[short] then
+					duplicates[short] = true
+				else
+					seen[short] = true
+				end
+			end
+		end
+	end
+	return duplicates
+end
+
+---Formats a file path into a short tab label, adding the parent directory for init or duplicate filenames.
+---@param path string
+---@param duplicates? table<string, boolean>
+---@param init_files? table<string, boolean>
+---@return string
+M.format_short_name = function(path, duplicates, init_files)
+	if path == "" then
+		return ""
+	end
+	local normalized, short = normalize_tail(path)
+	if short == "" then
+		return normalized
+	end
+	local init_set = init_files or DEFAULT_INIT_FILES
+	if init_set[short] or (duplicates and duplicates[short]) then
+		return string.format("%s/%s", vim.fn.fnamemodify(normalized, ":h:t"), short)
+	end
+	return short
+end
+
 --------------------------------------------------------------------------------
 -- Color Space Conversion Helpers
 --------------------------------------------------------------------------------
@@ -271,10 +321,8 @@ M.generate_highlight = function(
 	opts = opts or {}
 	local source_hl_fg_info = M.get_highlight(source_fg)
 	local source_hl_bg_info = M.get_highlight(source_bg)
-	local source_hl_fg = (extra_opts and extra_opts.use_bg_for_fg and source_hl_fg_info.bg)
-		or source_hl_fg_info.fg
-	local source_hl_bg = (extra_opts and extra_opts.use_fg_for_bg and source_hl_bg_info.fg)
-		or source_hl_bg_info.bg
+	local source_hl_fg = (extra_opts and extra_opts.use_bg_for_fg and source_hl_fg_info.bg) or source_hl_fg_info.fg
+	local source_hl_bg = (extra_opts and extra_opts.use_fg_for_bg and source_hl_bg_info.fg) or source_hl_bg_info.bg
 	local fallback_hl = M.get_highlight("Normal")
 	local default_dark = 0x1c1c1c
 	local default_light = 0xdcd7ba
@@ -394,25 +442,122 @@ M.setup_highlights = function()
 	end
 end
 
+---Stops and closes a uv timer if open.
 ---@param timer uv.uv_timer_t|nil
----@param timeout integer
----@param callback function
-M.timer_fn = function(timer, timeout, callback)
+---@return nil
+M.stop_timer = function(timer)
 	if timer and not timer:is_closing() then
 		timer:stop()
 		timer:close()
 	end
+	return nil
+end
+
+---@param timer uv.uv_timer_t|nil
+---@param timeout integer
+---@param callback function
+M.timer_fn = function(timer, timeout, callback)
+	M.stop_timer(timer)
 
 	timer = vim.uv.new_timer()
 	assert(timer)
 	timer:start(timeout, 0, function()
-		if not timer:is_closing() then
-			timer:stop()
-			timer:close()
-		end
+		M.stop_timer(timer)
 		vim.schedule(callback)
 	end)
 	return timer
+end
+
+---@param bufnr? integer
+---@return boolean
+M.buf_is_file = function(bufnr)
+	local buf = bufnr or 0
+	return vim.api.nvim_buf_get_name(buf) ~= "" and vim.api.nvim_get_option_value("buftype", { buf = buf }) == ""
+end
+
+---@param bufnr? integer
+---@return string?
+M.get_git_root = function(bufnr)
+	local buf = (bufnr and bufnr ~= 0) and bufnr or vim.api.nvim_get_current_buf()
+	if not M.buf_is_file(buf) then
+		return nil
+	end
+	local cached = vim.b[buf].ui_git_root
+	if cached ~= nil then
+		return cached or nil
+	end
+	local path = vim.api.nvim_buf_get_name(buf)
+	local git_parent = vim.fs.find({ ".git" }, { path = path, upward = true, stop = vim.env.HOME })[1]
+	local root = git_parent and vim.fn.fnamemodify(git_parent, ":h") or false
+	vim.b[buf].ui_git_root = root
+	return root or nil
+end
+
+---@param parent string
+---@param args string[]
+---@return string[]
+M.git_argv = function(parent, args)
+	local argv = { "git", "--no-pager", "--no-optional-locks", "--literal-pathspecs", "-c", "gc.auto=", "-C", parent }
+	for _, a in ipairs(args) do
+		argv[#argv + 1] = a
+	end
+	return argv
+end
+
+---@param bufnr integer
+---@param name string
+---@param out { code: integer, stdout?: string, stderr?: string }
+---@param on_done? fun()
+M.set_buf_obj = function(bufnr, name, out, on_done)
+	vim.schedule(function()
+		if vim.api.nvim_buf_is_valid(bufnr) then
+			vim.api.nvim_buf_set_var(bufnr, name, { code = out.code, stdout = out.stdout, stderr = out.stderr })
+		end
+		if on_done then
+			on_done()
+		end
+	end)
+end
+
+---@param str string
+---@param callback string
+---@param arg? integer
+---@return string
+M.wrap_click = function(str, callback, arg)
+	if str == "" then
+		return ""
+	end
+	if arg ~= nil then
+		return string.format("%%%d@v:lua.%s@%s%%T", arg, callback, str)
+	end
+	return string.format("%%@v:lua.%s@%s%%T", callback, str)
+end
+
+---@return integer winid
+---@return integer bufnr
+M.resolve_click_window = function()
+	local mouse_win = vim.fn.getmousepos().winid
+	local winid = (mouse_win and mouse_win ~= 0 and vim.api.nvim_win_is_valid(mouse_win))
+		and mouse_win
+		or vim.api.nvim_get_current_win()
+	return winid, vim.api.nvim_win_get_buf(winid)
+end
+
+---@param filetype string
+---@param fallback_icon? string
+---@param fallback_hl? string
+---@return string icon
+---@return string|nil hl
+M.get_filetype_icon = function(filetype, fallback_icon, fallback_hl)
+	if not package.loaded["mini.icons"] then
+		return fallback_icon or "", fallback_hl
+	end
+	local cache = states.cache.fileicons
+	if cache[filetype] == nil then
+		local icon, hl = MiniIcons.get("filetype", filetype)
+		cache[filetype] = { icon = icon, hl = hl }
+	end
+	return cache[filetype].icon, cache[filetype].hl
 end
 
 local function is_valid_normal_buf(buf, exclude)

@@ -13,9 +13,10 @@ local function refresh_ui(opts)
 	local ui_utils = require("ui.utils")
 
 	states.cache.highlights = {}
+	states.cache.fileicons = {}
 	states.statusline_states.cache.highlights = states.cache.highlights
 	states.tabline_states.cache.highlights = states.cache.highlights
-	states.tabline_states.cache.fileicons = {}
+	states.tabline_states.cache.fileicons = states.cache.fileicons
 	states.terminal_states.cache.highlights = states.cache.highlights
 
 	ui_utils.setup_highlights()

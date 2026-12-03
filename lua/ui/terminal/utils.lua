@@ -1,4 +1,6 @@
-local states = require("ui.states").terminal_states
+local ui_states = require("ui.states")
+local states = ui_states.terminal_states
+local tabline_states = ui_states.tabline_states
 local ui_utils = require("ui.utils")
 
 local api = vim.api
@@ -44,7 +46,7 @@ local function get_parent_icon_hl(parent_buf, is_active)
 		local ft = vim.bo[parent_buf].filetype
 		local _, hl
 		if ft ~= "" then
-			_, hl = MiniIcons.get("filetype", ft)
+			_, hl = ui_utils.get_filetype_icon(ft)
 		else
 			local name = api.nvim_buf_get_name(parent_buf)
 			if name ~= "" then
@@ -150,6 +152,17 @@ M.render_winbar = function()
 		return
 	end
 
+	local term_paths = {}
+	for _, entry in ipairs(states.terms) do
+		if entry.parent_buf and api.nvim_buf_is_valid(entry.parent_buf) then
+			local path = api.nvim_buf_get_name(entry.parent_buf)
+			if path ~= "" then
+				term_paths[#term_paths + 1] = path
+			end
+		end
+	end
+	local duplicate_names = ui_utils.find_duplicate_names(term_paths)
+
 	local parts = {}
 	for i, entry in ipairs(states.terms) do
 		local is_active = entry.buf == states.active_buf
@@ -162,7 +175,14 @@ M.render_winbar = function()
 		)
 		local icon_hl = get_parent_icon_hl(entry.parent_buf, is_active)
 		local close_hl = make_tab_hl("PreProc", is_active, {}, "TerminalClose", "TerminalClose")
-		local label = entry.label:gsub("%%", "%%%%")
+		local raw_label = entry.label
+		if entry.parent_buf and api.nvim_buf_is_valid(entry.parent_buf) then
+			local path = api.nvim_buf_get_name(entry.parent_buf)
+			if path ~= "" then
+				raw_label = ui_utils.format_short_name(path, duplicate_names, tabline_states.init_files)
+			end
+		end
+		local label = raw_label:gsub("%%", "%%%%")
 		parts[#parts + 1] = string.format(
 			"%%%d@v:lua.terminal_click_tab_callback@%%#%s#%s%s%%#%s#%d:%s %%X%%%d@v:lua.terminal_close_tab_callback@%%#%s#%s%%X%%*",
 			entry.buf,
@@ -284,7 +304,7 @@ local function open_for_buffer(mode, parent_buf)
 	end
 
 	local label = is_regular
-			and (name ~= "" and fn.fnamemodify(name, ":.") or ("[No Name #" .. parent_buf .. "]"))
+			and (name ~= "" and ui_utils.format_short_name(name, nil, tabline_states.init_files) or ("[No Name #" .. parent_buf .. "]"))
 		or "shell"
 
 	local term_buf = api.nvim_create_buf(false, true)

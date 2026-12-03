@@ -67,7 +67,17 @@ local function generate_tabline_highlight(source, state, opts, new_name, extra_o
 	elseif state == states.BufferStates.MISC then
 		suffix, prefix, brightness_bg, brightness_fg = "None", "TabLine", 6, 0
 	end
-	return generate_highlight(source, "TabLineFill", opts, brightness_bg, brightness_fg, prefix, suffix, new_name, extra_opts)
+	return generate_highlight(
+		source,
+		"TabLineFill",
+		opts,
+		brightness_bg,
+		brightness_fg,
+		prefix,
+		suffix,
+		new_name,
+		extra_opts
+	)
 end
 
 ---Gets the buffer state.
@@ -86,14 +96,7 @@ end
 ---@param bufnr integer The buffer number.
 ---@return string The processed buffer name.
 local function process_buffer_name(bufnr)
-	local buf_path = nvim_buf_get_name(bufnr)
-	local bufname_short = fnamemodify(buf_path, ":t")
-	local init_files = states.init_files or { "init.lua" }
-
-	if init_files[bufname_short] or states.duplicate_buf_names[bufname_short] then
-		return string.format("%s%s%s", fnamemodify(buf_path, ":h:t"), "/", bufname_short)
-	end
-	return bufname_short
+	return utils.format_short_name(nvim_buf_get_name(bufnr), states.duplicate_buf_names, states.init_files)
 end
 
 ---Gets left and right padding.
@@ -114,14 +117,7 @@ end
 
 local get_file_icon = function(bufnr)
 	local filetype = nvim_get_option_value("filetype", { buf = bufnr })
-	if not package.loaded["mini.icons"] then
-		return "", "TabLineFill"
-	end
-	if states.cache.fileicons[filetype] == nil then
-		local icon, hl = MiniIcons.get("filetype", filetype)
-		states.cache.fileicons[filetype] = { icon = icon, hl = hl }
-	end
-	return states.cache.fileicons[filetype].icon, states.cache.fileicons[filetype].hl
+	return utils.get_filetype_icon(filetype, "", "TabLineFill")
 end
 
 ---Gets the close button string.
@@ -524,19 +520,18 @@ M.update_tabline_string = function(tabs)
 	for idx, tab in ipairs(tabs) do
 		local hl, close_hl, close_icon = get_tabpage_hl(tab)
 		str = string.format(
-			"%s%s%%%d@v:lua.tabline_click_tabpage_callback@%s%%T %s %d ",
+			"%s%s%s %s %d ",
 			str,
 			close_hl,
-			idx,
-			close_icon,
+			utils.wrap_click(close_icon, "tabline_click_tabpage_callback", idx),
 			hl,
 			idx
 		)
 	end
 	states.tabpages_str = string.format(
-		" %s%%@v:lua.tabline_click_tabpage_icon_callback@ %s %%T%%* %s",
+		" %s%s%%* %s",
 		"%#TabLineTabPageIcon#",
-		states.icons.tabpage_icon,
+		utils.wrap_click(string.format(" %s ", states.icons.tabpage_icon), "tabline_click_tabpage_icon_callback"),
 		str
 	)
 end
@@ -584,17 +579,11 @@ local function refresh_buffers_sync()
 	end
 
 	-- Cache duplicate buffer names once per refresh
-	local bufnames_temp = {}
-	states.duplicate_buf_names = {}
+	local buf_paths = {}
 	for _, bufnr_iter in ipairs(states.buffers_list) do
-		local buf_path = nvim_buf_get_name(bufnr_iter)
-		local buf_name_short = fnamemodify(buf_path, ":t")
-		if bufnames_temp[buf_name_short] then
-			states.duplicate_buf_names[buf_name_short] = true
-		else
-			bufnames_temp[buf_name_short] = true
-		end
+		buf_paths[#buf_paths + 1] = nvim_buf_get_name(bufnr_iter)
 	end
+	states.duplicate_buf_names = utils.find_duplicate_names(buf_paths)
 
 	states.buffers_spec = get_buffers_with_specs(states.buffers_list)
 
@@ -613,12 +602,7 @@ local function refresh_buffers_sync()
 end
 
 local function close_timer(key)
-	local timer = states[key]
-	if timer and not timer:is_closing() then
-		timer:stop()
-		timer:close()
-	end
-	states[key] = nil
+	states[key] = utils.stop_timer(states[key])
 end
 
 ---Refreshes tabpages, buffers, highlights, and renders tabline in order without timer races.

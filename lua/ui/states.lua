@@ -1,10 +1,9 @@
 local M = {}
 
-M.cache = { highlights = {} }
+M.cache = { highlights = {}, fileicons = {} }
 
 --- *** Tabline Cache ***
 M.tabline_states = {}
-
 
 M.tabline_states.jump_char_map = {}
 M.tabline_states.jump_mode_enabled = false
@@ -20,7 +19,7 @@ M.tabline_states.default_config = {
 	enabled = true,
 	hide_misc_buffers = true,
 	jump_chars = "abcdefghijklmnopqrstuvwxyz",
-	randomize_jump_chars = false
+	randomize_jump_chars = false,
 }
 
 ---@type TablineConfig
@@ -38,7 +37,7 @@ M.tabline_states.tabline_buf_str_max_width = math.huge
 M.tabline_states.cache = {
 	tabline_string = "",
 	highlights = M.cache.highlights,
-	fileicons = {},
+	fileicons = M.cache.fileicons,
 	-- last_visible_buffers = {}, -- Unused
 	-- close_button_string = "", -- Unused
 }
@@ -147,32 +146,12 @@ M.statusline_states.default_config = {
 
 ---@type StatusLineConfig
 M.statusline_states.active_config = nil
-
----@return StatusLineModuleFnTable
-local default_module_config = function()
-	return {
-		string = "",
-	}
-end
+M.statusline_states.enabled_modules = nil
 
 ---@alias StatusLineModuleFn fun(): StatusLineModuleFnTable
 
 ---@type table<string, StatusLineModuleFn>
-M.statusline_states.modules_map = {
-	["mode"] = default_module_config,
-	["buf-status"] = default_module_config,
-	["bufinfo"] = default_module_config,
-	["root-dir"] = default_module_config,
-	["git-status"] = default_module_config,
-	["git-branch"] = default_module_config,
-	["diagnostic-info"] = default_module_config,
-	["lsp-info"] = default_module_config,
-	["cursor-pos"] = default_module_config,
-	["scroll-pos"] = default_module_config,
-	["file-percent"] = default_module_config,
-	["filetype"] = default_module_config,
-	["diagnostic"] = default_module_config,
-}
+M.statusline_states.modules_map = {}
 
 M.statusline_states.cache = {
 	highlights = M.cache.highlights,
@@ -224,7 +203,7 @@ M.statusline_states.Modes = {
 	["t"] = { name = "  TERMINAL ", mode_name = "TerminalMode" },
 	["nt"] = { name = "  TERMINAL ", mode_name = "TerminalMode" },
 	["ntT"] = { name = "  TERMINAL ", mode_name = "TerminalMode" },
-}   
+}
 
 M.statusline_states.timer_count = 0
 M.statusline_states.lsp_progress = {}
