@@ -190,7 +190,7 @@ local function set_git_diff_highlights(enable, bufnr, hunks, gs_mod, is_untracke
 		if has_gs_hunks and #has_gs_hunks > 0 then
 			pcall(gs.toggle_linehl, true)
 			pcall(gs.toggle_word_diff, true)
-			pcall(gs.toggle_deleted, true)
+			pcall(gs.preview_hunk_inline)
 		elseif bufnr then
 			apply_git_diff_extmarks(bufnr, hunks or {}, is_untracked == true)
 		end
@@ -199,7 +199,6 @@ local function set_git_diff_highlights(enable, bufnr, hunks, gs_mod, is_untracke
 		if gs then
 			pcall(gs.toggle_linehl, false)
 			pcall(gs.toggle_word_diff, false)
-			pcall(gs.toggle_deleted, false)
 		end
 		git_diff_hl_active = false
 	end
