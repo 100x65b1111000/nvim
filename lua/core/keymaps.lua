@@ -67,34 +67,6 @@ end
 
 nmap("<leader>hv", ":vert help ", { desc = "Open help (vertical split)" })
 nmap("<leader>hh", ":help ", { desc = "Open help (horizontal split)" })
-nmap("<leader>ta", function()
-	local agy_bin = vim.fn.executable("agy") == 1 and "agy" or vim.fn.expand("~/.local/bin/agy")
-	if vim.fn.executable(agy_bin) == 0 then
-		vim.notify("agy executable not found", vim.log.levels.ERROR)
-		return
-	end
-	local dir = require("ui.utils").get_git_root() or vim.fn.getcwd()
-	local buf = vim.api.nvim_create_buf(false, true)
-	vim.cmd("botright vsplit")
-	local win = vim.api.nvim_get_current_win()
-	vim.api.nvim_win_set_buf(win, buf)
-	vim.bo[buf].buflisted = false
-	vim.wo[win].number = false
-	vim.wo[win].relativenumber = false
-	vim.wo[win].signcolumn = "no"
-	vim.fn.jobstart({ agy_bin }, {
-		term = true,
-		cwd = dir,
-		on_exit = function()
-			vim.schedule(function()
-				if vim.api.nvim_buf_is_valid(buf) then
-					pcall(vim.api.nvim_buf_delete, buf, { force = true })
-				end
-			end)
-		end,
-	})
-	vim.cmd.startinsert()
-end, { desc = "Open Antigravity (vertical split)" })
 nmap("<c-s-R>", "<cmd>restart<CR>", { desc = "Restart Neovim" })
 nmap("<c-j>", "<cmd>m .+1<CR>==")
 nmap("<c-k>", "<cmd>m .-2<CR>==")

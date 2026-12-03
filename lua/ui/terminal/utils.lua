@@ -173,7 +173,10 @@ M.render_winbar = function()
 			"TerminalTab",
 			"TerminalTab"
 		)
-		local icon_hl = get_parent_icon_hl(entry.parent_buf, is_active)
+		local is_agy = entry.kind == "agy"
+		local icon_hl = is_agy and make_tab_hl("Special", is_active, {}, "TerminalAgyIcon", "TerminalAgyIcon")
+			or get_parent_icon_hl(entry.parent_buf, is_active)
+		local icon = is_agy and states.icons.agy or states.icons.term
 		local close_hl = make_tab_hl("PreProc", is_active, {}, "TerminalClose", "TerminalClose")
 		local raw_label = entry.label
 		if entry.parent_buf and api.nvim_buf_is_valid(entry.parent_buf) then
@@ -188,7 +191,7 @@ M.render_winbar = function()
 			entry.buf,
 			icon_hl,
 			states.icons.separator,
-			states.icons.term,
+			icon,
 			tab_hl,
 			i,
 			label,
@@ -278,6 +281,49 @@ local function find_by_parent(parent_buf)
 	return nil
 end
 
+local function find_agy_by_dir(dir)
+	for _, entry in ipairs(states.terms) do
+		if entry.kind == "agy" and entry.dir == dir then
+			return entry
+		end
+	end
+	return nil
+end
+
+local function focus_existing(mode, term_buf)
+	ensure_window(mode, term_buf)
+	states.active_buf = term_buf
+	M.render_winbar()
+	vim.cmd.startinsert()
+end
+
+local function spawn_terminal(mode, cmd, dir, entry_fields)
+	local term_buf = api.nvim_create_buf(false, true)
+	with_internal_switch(function()
+		ensure_window(mode, term_buf)
+		isolate_terminal_buffer(term_buf)
+
+		fn.jobstart(cmd, {
+			term = true,
+			cwd = dir,
+			on_exit = function()
+				vim.schedule(function()
+					M.close(term_buf)
+				end)
+			end,
+		})
+		isolate_terminal_buffer(term_buf)
+
+		local entry = vim.tbl_extend("force", { buf = term_buf }, entry_fields)
+		states.terms[#states.terms + 1] = entry
+		states.active_buf = term_buf
+	end)
+
+	M.render_winbar()
+	vim.cmd.startinsert()
+	return term_buf
+end
+
 local function open_for_buffer(mode, parent_buf)
 	mode = mode or "horizontal"
 	prune_terms()
@@ -290,10 +336,7 @@ local function open_for_buffer(mode, parent_buf)
 		end
 	end
 	if existing then
-		ensure_window(mode, existing.buf)
-		states.active_buf = existing.buf
-		M.render_winbar()
-		vim.cmd.startinsert()
+		focus_existing(mode, existing.buf)
 		return
 	end
 
@@ -307,29 +350,10 @@ local function open_for_buffer(mode, parent_buf)
 			and (name ~= "" and ui_utils.format_short_name(name, nil, tabline_states.init_files) or ("[No Name #" .. parent_buf .. "]"))
 		or "shell"
 
-	local term_buf = api.nvim_create_buf(false, true)
-	with_internal_switch(function()
-		ensure_window(mode, term_buf)
-		isolate_terminal_buffer(term_buf)
-
-		fn.jobstart(vim.o.shell, {
-			term = true,
-			cwd = dir,
-			on_exit = function()
-				vim.schedule(function()
-					M.close(term_buf)
-				end)
-			end,
-		})
-		isolate_terminal_buffer(term_buf)
-
-		states.terms[#states.terms + 1] = {
-			buf = term_buf,
-			parent_buf = is_regular and parent_buf or nil,
-			label = label,
-		}
-		states.active_buf = term_buf
-	end)
+	local term_buf = spawn_terminal(mode, vim.o.shell, dir, {
+		parent_buf = is_regular and parent_buf or nil,
+		label = label,
+	})
 
 	if is_regular then
 		api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
@@ -342,13 +366,45 @@ local function open_for_buffer(mode, parent_buf)
 			end,
 		})
 	end
-
-	M.render_winbar()
-	vim.cmd.startinsert()
 end
 
 M.open = function(mode)
 	open_for_buffer(mode, api.nvim_get_current_buf())
+end
+
+M.open_agy = function()
+	prune_terms()
+	local cur_buf = api.nvim_get_current_buf()
+	local cur_idx = find_term_index(cur_buf)
+	local cur_entry = cur_idx and states.terms[cur_idx] or nil
+	if cur_entry and cur_entry.kind == "agy" then
+		focus_existing("vertical", cur_entry.buf)
+		return
+	end
+
+	local source_buf = (cur_entry and cur_entry.parent_buf and api.nvim_buf_is_valid(cur_entry.parent_buf))
+			and cur_entry.parent_buf
+		or cur_buf
+	local dir = ui_utils.get_git_root(source_buf) or fn.getcwd()
+	local existing = find_agy_by_dir(dir)
+	if existing then
+		focus_existing("vertical", existing.buf)
+		return
+	end
+
+	local agy_bin = fn.executable("agy") == 1 and "agy" or fn.expand("~/.local/bin/agy")
+	if fn.executable(agy_bin) == 0 then
+		vim.notify("agy executable not found", vim.log.levels.ERROR)
+		return
+	end
+
+	local tail = fn.fnamemodify(dir:gsub("/+$", ""), ":t")
+	local label = tail ~= "" and tail or dir
+	spawn_terminal("vertical", { agy_bin }, dir, {
+		kind = "agy",
+		dir = dir,
+		label = label,
+	})
 end
 
 local function hide_window()

@@ -230,6 +230,7 @@ M.terminal_states = {
 	},
 	icons = {
 		term = "  ",
+		agy = " 󱓞 ",
 		close = "  ",
 		separator = "▎",
 	},
