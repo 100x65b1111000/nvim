@@ -231,6 +231,12 @@ local function find_next_hunk_line(hunks, cur_line, kind, line_count)
 	return matching[1]
 end
 
+M.clear = function()
+	if git_diff_hl_active then
+		set_git_diff_highlights(false)
+	end
+end
+
 M.on_click = function(kind, _, button)
 	if button == "r" then
 		set_git_diff_highlights(false)

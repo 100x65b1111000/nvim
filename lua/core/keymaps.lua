@@ -14,6 +14,10 @@ nmap("<leader>a", "maggVG", { desc = "Select all" })
 nmap("<leader>ay", "maggVGy`a", { desc = "Select all and copy" })
 nmap("<Esc>", function()
 	vim.v.hlsearch = 0
+	local git_diff = package.loaded["ui.statusline.modules.git_diff"]
+	if git_diff then
+		git_diff.clear()
+	end
 end)
 nmap(";", ":")
 nmap("<Tab>", "<cmd>tabnext<CR>", { desc = "Switch to the next tab" })
