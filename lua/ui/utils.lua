@@ -552,6 +552,28 @@ M.trim_overflow_items = function(items, active_idx, max_width, get_width)
 	return start_idx, end_idx, left_str, left_len, right_str, right_len
 end
 
+---@param hex string
+---@return integer
+local function hex_to_int(hex)
+	return tonumber(hex:sub(2), 16) or 0
+end
+
+---@param fg_hex string
+---@param bg_int integer
+---@param fallback_hex string
+---@return string
+local function ensure_contrasting_fg(fg_hex, bg_int, fallback_hex)
+	local bg_lum = color_luminance(bg_int)
+	if math.abs(color_luminance(hex_to_int(fg_hex)) - bg_lum) >= 0.2 then
+		return fg_hex
+	end
+	local adjusted = M.alter_hex_color(fg_hex, bg_lum > 0.5 and -45 or 45)
+	if adjusted and math.abs(color_luminance(hex_to_int(adjusted)) - bg_lum) >= 0.2 then
+		return adjusted
+	end
+	return fallback_hex
+end
+
 ---@param candidates string[]
 ---@param fallback_hex string
 ---@return string
@@ -579,7 +601,8 @@ M.setup_highlights = function()
 		or pick_contrasting_fg(bar_bg_int, normal_hl.fg, normal_hl.bg, default_dark, default_light)
 	local bar_bg = string.format("#%06x", bar_bg_int)
 	local bar_fg = string.format("#%06x", bar_fg_int)
-	local bar_pill_bg = M.alter_hex_color(bar_bg, color_luminance(bar_bg_int) > 0.5 and 12 or -18)
+	local bar_pill_bg = M.alter_hex_color(bar_bg, color_luminance(bar_bg_int) > 0.5 and 12 or -18) or bar_bg
+	local contrast_fallback = color_luminance(bar_bg_int) > 0.5 and "#1c1c1c" or "#dcd7ba"
 
 	local tab_bg_int = tabline_hl.bg or bar_bg_int
 	local tab_bg = string.format("#%06x", tab_bg_int)
@@ -594,39 +617,59 @@ M.setup_highlights = function()
 	local red = first_fg_hex({ "DiagnosticError", "ErrorMsg" }, "#e46876")
 	local green = first_fg_hex({ "DiagnosticOk", "String", "DiffAdd" }, "#98bb6c")
 	local cyan = first_fg_hex({ "DiagnosticInfo", "Identifier" }, "#7fb4ca")
+	local search_icon = first_fg_hex({ "Identifier", "DiagnosticInfo" }, "#7fb4ca")
+	local hint = first_fg_hex({ "DiagnosticHint", "Type", "Special" }, "#6a9589")
 	local aqua = first_fg_hex({ "Type", "Special", "Function" }, "#6a9589")
+
+	local function bar_text(fg_hex)
+		return ensure_contrasting_fg(fg_hex, bar_bg_int, bar_fg ~= bar_bg and bar_fg or contrast_fallback)
+	end
+
+	local function pill_fg(pill_bg_hex)
+		local pill_bg_int = hex_to_int(pill_bg_hex)
+		if math.abs(color_luminance(hex_to_int(bar_pill_bg)) - color_luminance(pill_bg_int)) >= 0.2 then
+			return bar_pill_bg
+		end
+		local fallback_fg = pick_contrasting_fg(pill_bg_int, bar_fg_int, normal_hl.bg, default_dark, default_light)
+		return string.format("#%06x", fallback_fg)
+	end
 
 	local groups = {
 		StatusLineTerm = { link = "StatusLine" },
 		StatusLineTermNC = { link = "StatusLineNC" },
 		StatusLineHl = { fg = bar_fg, bg = bar_bg },
-		StatusLineNormalMode = { fg = bar_pill_bg, bg = blue, bold = true },
-		StatusLineVisualMode = { fg = bar_pill_bg, bg = violet, bold = true },
-		StatusLineOperatorMode = { fg = bar_pill_bg, bg = special, bold = true },
-		StatusLineTerminalMode = { fg = bar_pill_bg, bg = yellow, bold = true },
-		StatusLineReplaceMode = { fg = bar_pill_bg, bg = orange, bold = true },
-		StatusLineSelectMode = { fg = bar_pill_bg, bg = pink, bold = true },
-		StatusLineConfirmMode = { fg = bar_pill_bg, bg = cyan, bold = true },
-		StatusLineShellMode = { fg = bar_pill_bg, bg = red, bold = true },
-		StatusLineCommandMode = { fg = bar_pill_bg, bg = yellow, bold = true },
-		StatusLineInsertMode = { fg = bar_pill_bg, bg = cyan, bold = true },
-		StatusLineMode = { fg = bar_pill_bg, bg = blue, bold = true },
+		StatusLineNormalMode = { fg = pill_fg(blue), bg = blue, bold = true },
+		StatusLineVisualMode = { fg = pill_fg(violet), bg = violet, bold = true },
+		StatusLineOperatorMode = { fg = pill_fg(special), bg = special, bold = true },
+		StatusLineTerminalMode = { fg = pill_fg(yellow), bg = yellow, bold = true },
+		StatusLineReplaceMode = { fg = pill_fg(orange), bg = orange, bold = true },
+		StatusLineSelectMode = { fg = pill_fg(pink), bg = pink, bold = true },
+		StatusLineConfirmMode = { fg = pill_fg(cyan), bg = cyan, bold = true },
+		StatusLineShellMode = { fg = pill_fg(red), bg = red, bold = true },
+		StatusLineCommandMode = { fg = pill_fg(yellow), bg = yellow, bold = true },
+		StatusLineInsertMode = { fg = pill_fg(cyan), bg = cyan, bold = true },
+		StatusLineMode = { fg = pill_fg(blue), bg = blue, bold = true },
 
-		StatusLineCwdIcon = { fg = cyan, bg = bar_pill_bg },
-		StatusLineGitBranchIcon = { fg = pink, bg = bar_pill_bg },
-		StatusLineGitInsertions = { fg = green, bg = bar_pill_bg },
-		StatusLineGitDeletions = { fg = red, bg = bar_pill_bg },
-		StatusLineGitUptodate = { fg = green, bg = bar_pill_bg },
-		StatusLineModified = { fg = orange, bg = bar_bg },
-		StatusLineGitStaged = { fg = blue, bg = bar_bg },
-		StatusLineGitUntracked = { fg = orange, bg = bar_bg },
-		StatusLineFilePerc = { fg = green, bg = bar_bg },
-		StatusLineFilePercIcon = { fg = bar_pill_bg, bg = green },
-		StatusLineCursorPos = { fg = pink, bg = bar_bg },
-		StatusLineCursorIcon = { fg = bar_pill_bg, bg = pink },
-		StatusLineLspInfo = { fg = violet, bg = bar_bg },
-		StatusLineLspIcon = { fg = bar_pill_bg, bg = violet },
-		StatusLineSearchStatus = { fg = yellow, bg = bar_bg },
+		StatusLineCwdIcon = { fg = bar_text(cyan), bg = bar_bg },
+		StatusLineGitBranchIcon = { fg = bar_text(pink), bg = bar_bg },
+		StatusLineGitInsertions = { fg = bar_text(green), bg = bar_bg },
+		StatusLineGitDeletions = { fg = bar_text(red), bg = bar_bg },
+		StatusLineGitUptodate = { fg = bar_text(green), bg = bar_bg },
+		StatusLineModified = { fg = bar_text(orange), bg = bar_bg },
+		StatusLineGitStaged = { fg = bar_text(blue), bg = bar_bg },
+		StatusLineGitUntracked = { fg = bar_text(orange), bg = bar_bg },
+		StatusLineDiagnosticError = { fg = bar_text(red), bg = bar_bg },
+		StatusLineDiagnosticWarn = { fg = bar_text(yellow), bg = bar_bg },
+		StatusLineDiagnosticInfo = { fg = bar_text(cyan), bg = bar_bg },
+		StatusLineDiagnosticHint = { fg = bar_text(hint), bg = bar_bg },
+		StatusLineFilePerc = { fg = bar_text(green), bg = bar_bg },
+		StatusLineFilePercIcon = { fg = pill_fg(green), bg = green },
+		StatusLineCursorPos = { fg = bar_text(pink), bg = bar_bg },
+		StatusLineCursorIcon = { fg = pill_fg(pink), bg = pink },
+		StatusLineLspInfo = { fg = bar_text(violet), bg = bar_bg },
+		StatusLineLspIcon = { fg = pill_fg(violet), bg = violet },
+		StatusLineSearchStatus = { fg = bar_text(yellow), bg = bar_bg },
+		StatusLineSearchStatusIcon = { fg = bar_text(search_icon), bg = bar_bg },
 
 		TabLineTabPageIcon = { fg = tab_bg, bg = aqua },
 		TabLineTabPageActive = { fg = tab_bg, bg = yellow },

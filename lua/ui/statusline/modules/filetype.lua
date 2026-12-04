@@ -8,18 +8,18 @@ local M = {}
 M.render = function()
 	local filetype_ = nvim_get_option_value("filetype", { buf = 0 })
 	local filetype = (filetype_ == "" and "") or filetype_ .. " "
+	local ft_hl = generate_highlight("StatusLine", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletype")
 	local sephl = generate_highlight(
-		"StatusLine",
+		ft_hl,
 		"StatusLine",
 		{},
 		0,
-		10,
+		0,
 		"",
 		"",
 		"StatusLinefileTypeSep",
 		{ use_bg_for_fg = true }
 	)
-	local ft_hl = generate_highlight("StatusLine", "StatusLine", {}, 10, 0, "", "", "StatusLineFiletype")
 
 	if not package.loaded["mini.icons"] then
 		return {

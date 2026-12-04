@@ -63,25 +63,25 @@ M.fetch = function()
 		local counts = vim.diagnostic.count(bufnr)
 		states.cache.severity_map = {
 			["ERROR"] = {
-				hl = "%#DiagnosticError#",
+				hl = "%#StatusLineDiagnosticError#",
 				icon = "  ",
 				count = counts[1] or 0,
 				sev = vim.diagnostic.severity.ERROR,
 			},
 			["WARN"] = {
-				hl = "%#DiagnosticWarn#",
+				hl = "%#StatusLineDiagnosticWarn#",
 				icon = "  ",
 				count = counts[2] or 0,
 				sev = vim.diagnostic.severity.WARN,
 			},
 			["INFO"] = {
-				hl = "%#DiagnosticInfo#",
+				hl = "%#StatusLineDiagnosticInfo#",
 				icon = "  ",
 				count = counts[3] or 0,
 				sev = vim.diagnostic.severity.INFO,
 			},
 			["HINT"] = {
-				hl = "%#DiagnosticHint#",
+				hl = "%#StatusLineDiagnosticHint#",
 				icon = "  ",
 				count = counts[4] or 0,
 				sev = vim.diagnostic.severity.HINT,

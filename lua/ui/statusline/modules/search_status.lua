@@ -1,4 +1,3 @@
-local generate_highlight = require("ui.utils").generate_highlight
 local searchcount = vim.fn.searchcount
 
 local M = {}
@@ -14,7 +13,6 @@ M.render = function()
 		return { string = "" }
 	end
 
-	local icon_hl = generate_highlight("Identifier", "StatusLine", {}, 0, 0, nil, nil, "StatusLineSearchStatusIcon")
 	local text
 	if search_count.incomplete == 1 then
 		text = " [?/??] "
@@ -28,7 +26,7 @@ M.render = function()
 
 	return {
 		icon = "  ",
-		icon_hl = icon_hl,
+		icon_hl = "StatusLineSearchStatusIcon",
 		string = text,
 		hl_group = "StatusLineSearchStatus",
 		trim_priority = 3,
