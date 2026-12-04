@@ -30,7 +30,7 @@ M.render = function()
 
 	local git_branch = vim.trim(git_branch_obj.stdout)
 	return {
-		hl_group = "StatusLine",
+		hl_group = "StatusLineHl",
 		string = git_branch .. " ",
 		icon_hl = "StatusLineGitBranchIcon",
 		icon = "  ",

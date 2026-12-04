@@ -13,7 +13,7 @@ local function format_diagnostics(severity)
 	local info = states.cache.severity_map[severity]
 	if info.count > 0 then
 		return ui_utils.wrap_click(
-			string.format("%s%s%s%%*", info.hl, info.icon, info.count),
+			string.format("%s%s%s%%#StatusLineHl#", info.hl, info.icon, info.count),
 			"statusline_click_diagnostic",
 			info.sev
 		)

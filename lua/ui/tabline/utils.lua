@@ -388,7 +388,7 @@ local function generate_buffer_string(bufnr)
 	local close_btn, close_width = get_close_button(bufnr, is_hovered, is_close_hovered)
 	local left_padding, right_padding = buf_spec.left_padding, buf_spec.right_padding
 	local buf_string = string.format(
-		"%%%d@v:lua.tabline_click_buffer_callback@%%#%s#%s%s%s%%#%s#%s%s%%X%s%%*",
+		"%%%d@v:lua.tabline_click_buffer_callback@%%#%s#%s%s%s%%#%s#%s%s%%X%s%%#TabLineFill#",
 		bufnr,
 		icon_hl,
 		states.icons.separator,
@@ -577,7 +577,7 @@ M.update_tabline_string = function(tabs)
 		)
 	end
 	states.tabpages_str = string.format(
-		" %s%s%%* %s",
+		" %s%s%%#TabLineFill# %s",
 		"%#TabLineTabPageIcon#",
 		utils.wrap_click(string.format(" %s ", states.icons.tabpage_icon), "tabline_click_tabpage_icon_callback"),
 		str
@@ -709,7 +709,8 @@ M.toggle_jump_chars = function()
 			end
 			states.jump_char_map[jump_char] = buf
 			if states.buffers_spec[buf] then
-				states.buffers_spec[buf].close_btn = string.format("%%#TabLineJumpChar#%s%s%s", " ", jump_char, " %*")
+				states.buffers_spec[buf].close_btn =
+					string.format("%%#TabLineJumpChar#%s%s%s", " ", jump_char, " %#TabLineFill#")
 			end
 		end
 	end

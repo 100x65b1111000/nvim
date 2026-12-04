@@ -11,7 +11,13 @@ M.get_highlight = function(hl_name)
 	end
 	if hl.reverse then
 		local resolved = vim.tbl_extend("force", {}, hl)
-		resolved.fg, resolved.bg = hl.bg, hl.fg
+		local fg, bg = hl.fg, hl.bg
+		if hl_name ~= "Normal" and (fg == nil or bg == nil) then
+			local normal = M.get_highlight("Normal")
+			fg = fg or normal.fg
+			bg = bg or normal.bg
+		end
+		resolved.fg, resolved.bg = bg, fg
 		resolved.reverse = nil
 		return resolved
 	end
@@ -36,11 +42,13 @@ end
 local function pick_contrasting_fg(bg_int, fg_a, fg_b, default_dark, default_light)
 	local bg_lum = color_luminance(bg_int)
 	if fg_a and fg_b then
-		return math.abs(color_luminance(fg_a) - bg_lum) >= math.abs(color_luminance(fg_b) - bg_lum) and fg_a or fg_b
-	end
-	if fg_a then
-		local diff = math.abs(color_luminance(fg_a) - bg_lum)
-		if diff >= 0.2 then
+		local best = math.abs(color_luminance(fg_a) - bg_lum) >= math.abs(color_luminance(fg_b) - bg_lum) and fg_a
+			or fg_b
+		if math.abs(color_luminance(best) - bg_lum) >= 0.2 then
+			return best
+		end
+	elseif fg_a then
+		if math.abs(color_luminance(fg_a) - bg_lum) >= 0.2 then
 			return fg_a
 		end
 	end
@@ -332,21 +340,42 @@ M.generate_highlight = function(
 		or pick_contrasting_fg(bg_int, fallback_hl.fg, fallback_hl.bg, default_dark, default_light)
 
 	-- Darken light backgrounds instead of washing them out toward white
+	local bg_lum = color_luminance(bg_int)
 	local effective_brightness_bg = brightness_bg
-	if color_luminance(bg_int) > 0.5 and brightness_bg > 0 then
+	if bg_lum > 0.5 and brightness_bg > 0 then
 		effective_brightness_bg = -brightness_bg
+	end
+
+	-- Lighten dark foregrounds on light backgrounds when dimming instead of darkening them further
+	local effective_brightness_fg = brightness_fg
+	if bg_lum > 0.5 and brightness_fg < 0 and color_luminance(fg_int) < bg_lum then
+		effective_brightness_fg = -brightness_fg
 	end
 
 	local fg = "#" .. string.format("%06x", fg_int)
 	local bg = "#" .. string.format("%06x", bg_int)
 
 	local sat_bg = extra_opts and extra_opts.saturation_bg or nil
-	local sat_fg = math.floor(brightness_fg * 1.75) + (extra_opts and extra_opts.saturation_fg or 0)
+	local sat_fg = math.floor(effective_brightness_fg * 1.75) + (extra_opts and extra_opts.saturation_fg or 0)
 	bg = M.alter_hex_color(bg, effective_brightness_bg, sat_bg)
-	fg = M.alter_hex_color(fg, brightness_fg, sat_fg)
+	fg = M.alter_hex_color(fg, effective_brightness_fg, sat_fg)
+	if not (extra_opts and extra_opts.use_bg_for_fg) then
+		local final_bg_int = tonumber(bg:sub(2), 16) or bg_int
+		local final_bg_lum = color_luminance(final_bg_int)
+		local final_fg_int = tonumber(fg:sub(2), 16) or fg_int
+		if math.abs(color_luminance(final_fg_int) - final_bg_lum) < 0.18 then
+			local adjusted = M.alter_hex_color(fg, final_bg_lum > 0.5 and -45 or 45)
+			local adj_int = adjusted and tonumber(adjusted:sub(2), 16)
+			if adj_int and math.abs(color_luminance(adj_int) - final_bg_lum) >= 0.18 then
+				fg = adjusted
+			else
+				fg = string.format("#%06x", final_bg_lum > 0.5 and default_dark or default_light)
+			end
+		end
+	end
 	suffix = suffix or ""
 	prefix = prefix or ""
-	local hl_opts = vim.tbl_extend("force", { fg = fg, bg = bg }, opts)
+	local hl_opts = vim.tbl_extend("force", { fg = fg, bg = bg, reverse = false }, opts)
 	local hl_group = new_name or prefix .. (source_fg or source_bg) .. suffix
 	if not states.cache.highlights[hl_group] then
 		vim.api.nvim_set_hl(0, hl_group, hl_opts)
@@ -464,7 +493,7 @@ M.format_overflow_indicators = function(left_dist, right_dist)
 	local right_str, right_len = "", 0
 	if left_dist > 0 then
 		left_str = string.format(
-			"%s%s%s %d %%* ",
+			"%s%s%s %d %%#TabLineFill# ",
 			"%#TabLineOverflowIndicator#",
 			icons.left_overflow_indicator,
 			"%#TabLineOverflowCount#",
@@ -474,7 +503,7 @@ M.format_overflow_indicators = function(left_dist, right_dist)
 	end
 	if right_dist > 0 then
 		right_str = string.format(
-			" %s %d %s%s%%*",
+			" %s %d %s%s%%#TabLineFill#",
 			"%#TabLineOverflowCount#",
 			right_dist,
 			"%#TabLineOverflowIndicator#",
@@ -589,6 +618,9 @@ end
 
 ---Defines custom UI highlight groups derived from the active colorscheme's standard groups.
 M.setup_highlights = function()
+	local raw_stl = vim.api.nvim_get_hl(0, { name = "StatusLine", link = false })
+	local raw_stl_nc = vim.api.nvim_get_hl(0, { name = "StatusLineNC", link = false })
+	local raw_tlf = vim.api.nvim_get_hl(0, { name = "TabLineFill", link = false })
 	local normal_hl = M.get_highlight("Normal")
 	local statusline_hl = M.get_highlight("StatusLine")
 	local tabline_hl = M.get_highlight("TabLineFill")
@@ -605,8 +637,13 @@ M.setup_highlights = function()
 	local contrast_fallback = color_luminance(bar_bg_int) > 0.5 and "#1c1c1c" or "#dcd7ba"
 
 	local tab_bg_int = tabline_hl.bg or bar_bg_int
+	local tab_fg_int = tabline_hl.fg
+		or pick_contrasting_fg(tab_bg_int, normal_hl.fg, normal_hl.bg, default_dark, default_light)
 	local tab_bg = string.format("#%06x", tab_bg_int)
-	local tab_count_bg = M.alter_hex_color(tab_bg, color_luminance(tab_bg_int) > 0.5 and -18 or 18)
+	local tab_fg = string.format("#%06x", tab_fg_int)
+	local tab_count_bg = M.alter_hex_color(tab_bg, color_luminance(tab_bg_int) > 0.5 and -18 or 18) or tab_bg
+	local tab_count_bg_int = hex_to_int(tab_count_bg)
+	local tab_contrast_fallback = color_luminance(tab_count_bg_int) > 0.5 and "#1c1c1c" or "#dcd7ba"
 
 	local blue = first_fg_hex({ "Function", "Directory" }, "#7e9cd8")
 	local violet = first_fg_hex({ "Statement", "Keyword" }, "#957fb8")
@@ -625,59 +662,90 @@ M.setup_highlights = function()
 		return ensure_contrasting_fg(fg_hex, bar_bg_int, bar_fg ~= bar_bg and bar_fg or contrast_fallback)
 	end
 
-	local function pill_fg(pill_bg_hex)
+	local function pill_fg(pill_bg_hex, preferred_hex, preferred_int, alt_fg_int)
 		local pill_bg_int = hex_to_int(pill_bg_hex)
-		if math.abs(color_luminance(hex_to_int(bar_pill_bg)) - color_luminance(pill_bg_int)) >= 0.2 then
-			return bar_pill_bg
+		if math.abs(color_luminance(hex_to_int(preferred_hex)) - color_luminance(pill_bg_int)) >= 0.2 then
+			return preferred_hex
 		end
-		local fallback_fg = pick_contrasting_fg(pill_bg_int, bar_fg_int, normal_hl.bg, default_dark, default_light)
+		local fallback_fg = pick_contrasting_fg(pill_bg_int, preferred_int, alt_fg_int, default_dark, default_light)
 		return string.format("#%06x", fallback_fg)
+	end
+
+	local function stl_pill_fg(pill_bg_hex)
+		return pill_fg(pill_bg_hex, bar_pill_bg, bar_fg_int, normal_hl.bg)
+	end
+
+	local function tab_pill_fg(pill_bg_hex)
+		return pill_fg(pill_bg_hex, tab_bg, tab_fg_int, normal_hl.bg)
 	end
 
 	local groups = {
 		StatusLineTerm = { link = "StatusLine" },
 		StatusLineTermNC = { link = "StatusLineNC" },
-		StatusLineHl = { fg = bar_fg, bg = bar_bg },
-		StatusLineNormalMode = { fg = pill_fg(blue), bg = blue, bold = true },
-		StatusLineVisualMode = { fg = pill_fg(violet), bg = violet, bold = true },
-		StatusLineOperatorMode = { fg = pill_fg(special), bg = special, bold = true },
-		StatusLineTerminalMode = { fg = pill_fg(yellow), bg = yellow, bold = true },
-		StatusLineReplaceMode = { fg = pill_fg(orange), bg = orange, bold = true },
-		StatusLineSelectMode = { fg = pill_fg(pink), bg = pink, bold = true },
-		StatusLineConfirmMode = { fg = pill_fg(cyan), bg = cyan, bold = true },
-		StatusLineShellMode = { fg = pill_fg(red), bg = red, bold = true },
-		StatusLineCommandMode = { fg = pill_fg(yellow), bg = yellow, bold = true },
-		StatusLineInsertMode = { fg = pill_fg(cyan), bg = cyan, bold = true },
-		StatusLineMode = { fg = pill_fg(blue), bg = blue, bold = true },
+		StatusLineHl = { fg = bar_fg, bg = bar_bg, reverse = false },
+		StatusLineNormalMode = { fg = stl_pill_fg(blue), bg = blue, bold = true, reverse = false },
+		StatusLineVisualMode = { fg = stl_pill_fg(violet), bg = violet, bold = true, reverse = false },
+		StatusLineOperatorMode = { fg = stl_pill_fg(special), bg = special, bold = true, reverse = false },
+		StatusLineTerminalMode = { fg = stl_pill_fg(yellow), bg = yellow, bold = true, reverse = false },
+		StatusLineReplaceMode = { fg = stl_pill_fg(orange), bg = orange, bold = true, reverse = false },
+		StatusLineSelectMode = { fg = stl_pill_fg(pink), bg = pink, bold = true, reverse = false },
+		StatusLineConfirmMode = { fg = stl_pill_fg(cyan), bg = cyan, bold = true, reverse = false },
+		StatusLineShellMode = { fg = stl_pill_fg(red), bg = red, bold = true, reverse = false },
+		StatusLineCommandMode = { fg = stl_pill_fg(yellow), bg = yellow, bold = true, reverse = false },
+		StatusLineInsertMode = { fg = stl_pill_fg(cyan), bg = cyan, bold = true, reverse = false },
+		StatusLineMode = { fg = stl_pill_fg(blue), bg = blue, bold = true, reverse = false },
 
-		StatusLineCwdIcon = { fg = bar_text(cyan), bg = bar_bg },
-		StatusLineGitBranchIcon = { fg = bar_text(pink), bg = bar_bg },
-		StatusLineGitInsertions = { fg = bar_text(green), bg = bar_bg },
-		StatusLineGitDeletions = { fg = bar_text(red), bg = bar_bg },
-		StatusLineGitUptodate = { fg = bar_text(green), bg = bar_bg },
-		StatusLineModified = { fg = bar_text(orange), bg = bar_bg },
-		StatusLineGitStaged = { fg = bar_text(blue), bg = bar_bg },
-		StatusLineGitUntracked = { fg = bar_text(orange), bg = bar_bg },
-		StatusLineDiagnosticError = { fg = bar_text(red), bg = bar_bg },
-		StatusLineDiagnosticWarn = { fg = bar_text(yellow), bg = bar_bg },
-		StatusLineDiagnosticInfo = { fg = bar_text(cyan), bg = bar_bg },
-		StatusLineDiagnosticHint = { fg = bar_text(hint), bg = bar_bg },
-		StatusLineFilePerc = { fg = bar_text(green), bg = bar_bg },
-		StatusLineFilePercIcon = { fg = pill_fg(green), bg = green },
-		StatusLineCursorPos = { fg = bar_text(pink), bg = bar_bg },
-		StatusLineCursorIcon = { fg = pill_fg(pink), bg = pink },
-		StatusLineLspInfo = { fg = bar_text(violet), bg = bar_bg },
-		StatusLineLspIcon = { fg = pill_fg(violet), bg = violet },
-		StatusLineSearchStatus = { fg = bar_text(yellow), bg = bar_bg },
-		StatusLineSearchStatusIcon = { fg = bar_text(search_icon), bg = bar_bg },
+		StatusLineCwdIcon = { fg = bar_text(cyan), bg = bar_bg, reverse = false },
+		StatusLineGitBranchIcon = { fg = bar_text(pink), bg = bar_bg, reverse = false },
+		StatusLineGitInsertions = { fg = bar_text(green), bg = bar_bg, reverse = false },
+		StatusLineGitDeletions = { fg = bar_text(red), bg = bar_bg, reverse = false },
+		StatusLineGitUptodate = { fg = bar_text(green), bg = bar_bg, reverse = false },
+		StatusLineModified = { fg = bar_text(orange), bg = bar_bg, reverse = false },
+		StatusLineGitStaged = { fg = bar_text(blue), bg = bar_bg, reverse = false },
+		StatusLineGitUntracked = { fg = bar_text(orange), bg = bar_bg, reverse = false },
+		StatusLineDiagnosticError = { fg = bar_text(red), bg = bar_bg, reverse = false },
+		StatusLineDiagnosticWarn = { fg = bar_text(yellow), bg = bar_bg, reverse = false },
+		StatusLineDiagnosticInfo = { fg = bar_text(cyan), bg = bar_bg, reverse = false },
+		StatusLineDiagnosticHint = { fg = bar_text(hint), bg = bar_bg, reverse = false },
+		StatusLineFilePerc = { fg = bar_text(green), bg = bar_bg, reverse = false },
+		StatusLineFilePercIcon = { fg = stl_pill_fg(green), bg = green, reverse = false },
+		StatusLineCursorPos = { fg = bar_text(pink), bg = bar_bg, reverse = false },
+		StatusLineCursorIcon = { fg = stl_pill_fg(pink), bg = pink, reverse = false },
+		StatusLineLspInfo = { fg = bar_text(violet), bg = bar_bg, reverse = false },
+		StatusLineLspIcon = { fg = stl_pill_fg(violet), bg = violet, reverse = false },
+		StatusLineSearchStatus = { fg = bar_text(yellow), bg = bar_bg, reverse = false },
+		StatusLineSearchStatusIcon = { fg = bar_text(search_icon), bg = bar_bg, reverse = false },
 
-		TabLineTabPageIcon = { fg = tab_bg, bg = aqua },
-		TabLineTabPageActive = { fg = tab_bg, bg = yellow },
-		TabLineOverflowIndicator = { fg = tab_bg, bg = orange },
-		TabLineOverflowCount = { fg = orange, bg = tab_count_bg },
-		TabLineJumpChar = { fg = tab_bg, bg = red, bold = true },
-		TabLineCloseButtonHover = { fg = tab_bg, bg = red, bold = true },
+		TabLineTabPageIcon = { fg = tab_pill_fg(aqua), bg = aqua, reverse = false },
+		TabLineTabPageActive = { fg = tab_pill_fg(yellow), bg = yellow, reverse = false },
+		TabLineOverflowIndicator = { fg = tab_pill_fg(orange), bg = orange, reverse = false },
+		TabLineOverflowCount = {
+			fg = ensure_contrasting_fg(orange, tab_count_bg_int, tab_contrast_fallback),
+			bg = tab_count_bg,
+			reverse = false,
+		},
+		TabLineJumpChar = { fg = tab_pill_fg(red), bg = red, bold = true, reverse = false },
+		TabLineCloseButtonHover = { fg = tab_pill_fg(red), bg = red, bold = true, reverse = false },
 	}
+
+	if raw_stl.reverse then
+		groups.StatusLine = { fg = bar_fg, bg = bar_bg, bold = raw_stl.bold, reverse = false }
+	end
+	if raw_stl_nc.reverse then
+		local stl_nc = M.get_highlight("StatusLineNC")
+		local nc_bg_int = stl_nc.bg or normal_hl.bg or default_bg
+		local nc_fg_int = stl_nc.fg
+			or pick_contrasting_fg(nc_bg_int, normal_hl.fg, normal_hl.bg, default_dark, default_light)
+		groups.StatusLineNC = {
+			fg = string.format("#%06x", nc_fg_int),
+			bg = string.format("#%06x", nc_bg_int),
+			bold = raw_stl_nc.bold,
+			reverse = false,
+		}
+	end
+	if raw_tlf.reverse then
+		groups.TabLineFill = { fg = tab_fg, bg = tab_bg, bold = raw_tlf.bold, reverse = false }
+	end
 
 	for name, hl_opts in pairs(groups) do
 		vim.api.nvim_set_hl(0, name, hl_opts)

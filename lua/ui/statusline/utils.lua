@@ -179,7 +179,7 @@ local function build_section_elements(module_type, winid)
 		end
 		table.insert(module_info_tbl, module_info.show_right_sep and format_hl_string(module_info.right_sep_hl) or "")
 		table.insert(module_info_tbl, module_info.show_right_sep and module_type.separator.right or "")
-		table.insert(module_info_tbl, "%*")
+		table.insert(module_info_tbl, "%#StatusLineHl#")
 
 		local str = table.concat(module_info_tbl)
 		local width = str ~= "" and api.nvim_eval_statusline(str, { winid = winid }).width or 0
@@ -258,9 +258,9 @@ M.set_statusline = function()
 	states.cache.statusline_string = string.format(
 		"%s%s%s%s%s",
 		join_section(left_elements),
-		"%=%#StatusLine#",
+		"%=%#StatusLineHl#",
 		join_section(middle_elements),
-		"%=%#StatusLine#",
+		"%=%#StatusLineHl#",
 		join_section(right_elements)
 	)
 	return states.cache.statusline_string

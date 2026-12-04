@@ -8,7 +8,7 @@ M.render = function()
 	local parent = fnamemodify(ui_utils.get_git_root() or "", ":~")
 	if parent ~= "" then
 		return {
-			hl_group = "StatusLine",
+			hl_group = "StatusLineHl",
 			string = parent,
 			icon_hl = "StatusLineCwdIcon",
 			icon = "  ",
@@ -16,7 +16,7 @@ M.render = function()
 		}
 	end
 	return {
-		hl_group = "StatusLine",
+		hl_group = "StatusLineHl",
 		string = fnamemodify(vim.uv.cwd() or "", ":~"),
 		icon_hl = "StatusLineCwdIcon",
 		icon = "  ",

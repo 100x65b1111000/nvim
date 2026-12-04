@@ -189,7 +189,7 @@ local function render_winbar_string()
 				or make_tab_hl("PreProc", state, {}, "TerminalClose", "TerminalClose")
 
 			parts[#parts + 1] = string.format(
-				"%%%d@v:lua.terminal_click_tab_callback@%%#%s#%s%s%%#%s#%s%%X%%%d@v:lua.terminal_close_tab_callback@%%#%s#%s%%X%%*",
+				"%%%d@v:lua.terminal_click_tab_callback@%%#%s#%s%s%%#%s#%s%%X%%%d@v:lua.terminal_close_tab_callback@%%#%s#%s%%X%%#TabLineFill#",
 				spec.buf,
 				icon_hl,
 				states.icons.separator,

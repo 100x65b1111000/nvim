@@ -80,13 +80,14 @@ M.render = function()
 	local git_status = ""
 
 	if staged and changed then
-		git_status = "%#StatusLineModified#[%#StatusLineGitStaged#%*%#StatusLineModified#]%* "
+		git_status =
+			"%#StatusLineModified#[%#StatusLineGitStaged#%#StatusLineHl#%#StatusLineModified#]%#StatusLineHl# "
 	elseif staged then
 		git_status = "%#StatusLineGitStaged# "
 	elseif stat_output == "" then
-		git_status = "%#StatusLineGitUptodate# %*"
+		git_status = "%#StatusLineGitUptodate# %#StatusLineHl#"
 	elseif first == "?" and second == "?" then
-		git_status = "%#StatusLineGitUntracked# %*"
+		git_status = "%#StatusLineGitUntracked# %#StatusLineHl#"
 	end
 
 	return {
