@@ -110,13 +110,3 @@ api.nvim_create_autocmd("ModeChanged", {
 		end)
 	end,
 })
-
-api.nvim_create_autocmd("BufLeave", {
-	group = statusline_fetchers,
-	callback = function()
-		local git_diff = package.loaded["ui.statusline.modules.git_diff"]
-		if git_diff then
-			git_diff.clear()
-		end
-	end,
-})
