@@ -853,7 +853,11 @@ M.find_normal_window = function(create_if_missing)
 	if vim.api.nvim_win_get_config(cur_win).relative ~= "" then
 		return nil
 	end
-	vim.cmd("aboveleft split")
+	if cur_win == states.terminal_states.win and states.terminal_states.mode == "vertical" then
+		vim.cmd("aboveleft vsplit")
+	else
+		vim.cmd("aboveleft split")
+	end
 	local new_win = vim.api.nvim_get_current_win()
 	vim.wo[new_win].winfixbuf = false
 	vim.wo[new_win].winbar = ""

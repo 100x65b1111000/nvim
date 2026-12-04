@@ -132,16 +132,23 @@ end
 local function ensure_window(mode, target_buf)
 	return with_internal_switch(function()
 		if states.win and api.nvim_win_is_valid(states.win) then
-			if states.mode == mode then
+			local win_tab = api.nvim_win_get_tabpage(states.win)
+			local tab_wins = #api.nvim_tabpage_list_wins(win_tab)
+			local layout_mismatch = mode == "vertical"
+				and tab_wins > 1
+				and api.nvim_win_get_width(states.win) >= vim.o.columns
+			if (states.mode == mode and not layout_mismatch) or (tab_wins == 1 and mode ~= "float") then
 				api.nvim_set_current_win(states.win)
 				if target_buf and api.nvim_win_get_buf(states.win) ~= target_buf then
 					vim.wo[states.win].winfixbuf = false
 					api.nvim_win_set_buf(states.win, target_buf)
 					vim.wo[states.win].winfixbuf = true
 				end
+				states.mode = mode
+				states.last_mode = mode
 				return states.win
 			end
-			if #api.nvim_tabpage_list_wins(0) > 1 then
+			if tab_wins > 1 then
 				vim.wo[states.win].winfixbuf = false
 				pcall(api.nvim_win_close, states.win, true)
 				states.win = nil
@@ -668,12 +675,67 @@ M.on_term_close = function(bufnr)
 	end
 end
 
+local function has_non_terminal_window(tab, exclude_win)
+	for _, w in ipairs(api.nvim_tabpage_list_wins(tab)) do
+		if w ~= exclude_win and w ~= states.win and api.nvim_win_is_valid(w) then
+			local cfg = api.nvim_win_get_config(w)
+			local buf = api.nvim_win_get_buf(w)
+			if cfg.relative == "" and vim.bo[buf].buftype ~= "terminal" then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 M.on_win_closed = function(closed_win)
 	if states.win and closed_win == states.win then
 		states.win = nil
 		states.mode = nil
 		clear_hover_state()
+		return
 	end
+	if states.internal_switch or vim.v.exiting ~= vim.NIL then
+		return
+	end
+	if not (states.win and api.nvim_win_is_valid(states.win)) then
+		return
+	end
+	if api.nvim_win_get_config(states.win).relative ~= "" then
+		return
+	end
+	if not api.nvim_win_is_valid(closed_win) or api.nvim_win_get_config(closed_win).relative ~= "" then
+		return
+	end
+	local tab = api.nvim_win_get_tabpage(states.win)
+	if api.nvim_win_get_tabpage(closed_win) ~= tab or has_non_terminal_window(tab, closed_win) then
+		return
+	end
+	vim.schedule(function()
+		if vim.v.exiting ~= vim.NIL or not (states.win and api.nvim_win_is_valid(states.win)) then
+			return
+		end
+		if api.nvim_win_get_config(states.win).relative ~= "" then
+			return
+		end
+		local cur_tab = api.nvim_win_get_tabpage(states.win)
+		if has_non_terminal_window(cur_tab) then
+			return
+		end
+		if #api.nvim_list_tabpages() > 1 then
+			vim.wo[states.win].winfixbuf = false
+			pcall(api.nvim_win_close, states.win, true)
+			states.win = nil
+			states.mode = nil
+			clear_hover_state()
+		else
+			pcall(api.nvim_set_current_win, states.win)
+			local ok, err = pcall(vim.cmd, "quit")
+			if not ok and err then
+				vim.notify(err, vim.log.levels.WARN)
+			end
+		end
+	end)
 end
 
 M.on_buf_wipeout = function(bufnr)
