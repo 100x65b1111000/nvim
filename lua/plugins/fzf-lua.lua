@@ -75,12 +75,12 @@ M.opts = {
 		},
 	},
 	hls = {
-		normal = "NormalFloat",
-		border = "FloatBorder",
-		title = "FloatTitle",
-		preview_normal = "NormalFloat",
-		preview_border = "FloatBorder",
-		preview_title = "FloatTitle",
+		-- normal = "NormalFloat",
+		-- border = "FloatBorder",
+		-- title = "FloatTitle",
+		-- preview_normal = "NormalFloat",
+		-- preview_border = "FloatBorder",
+		-- preview_title = "FloatTitle",
 	},
 	fzf_colors = {
 		true,

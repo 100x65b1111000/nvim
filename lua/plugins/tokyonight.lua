@@ -20,17 +20,16 @@ M.config = function()
 		}, -- This is a fucking ugly comment
 		---@param colors ColorScheme
 		on_colors = function(colors)
-			colors.bg_dark = "#181928"
-			colors.bg = "#1c1e30"
-			colors.bg_dark1 = "#151623"
-			colors.bg_float = colors.bg_dark
-			colors.bg_highlight = "#2e314e"
-			colors.fg = "#b8ceff"
-			-- colors.fg_dark = "#cad5ed"
+			-- colors.bg_dark = "#181928"
+			-- colors.bg = "#1c1e30"
+			-- colors.bg_float = colors.bg_dark
+			-- colors.bg_highlight = "#2e314e"
+			-- colors.fg = "#b8ceff"
+			-- -- colors.fg_dark = "#cad5ed"
 			colors.blue = "#7aa5ff"
 			colors.purple = "#fb93e5"
 			colors.magenta = "#ba8fff"
-			-- colors.bg_light = "#262840"
+			colors.bg_light = "#262840"
 		end,
 		---@param hl tokyonight.Highlights
 		---@param c ColorScheme
@@ -77,7 +76,7 @@ M.config = function()
 			hl.DiagnosticUnderlineError = {
 				fg = c.error,
 				underline = true,
-				undercurl = false,
+				undercurl = true,
 			}
 			hl.SnacksPickerPreviewTitle = {
 				reverse = true,
@@ -157,6 +156,31 @@ M.config = function()
 			}
 			hl.TelescopeSelection = {
 				bg = c.bg_highlight,
+			}
+			hl.FzfLuaNormal = {
+				bg = c.bg_dark,
+			}
+			hl.FzfLuaBorder = {
+				bg = c.bg_dark,
+			}
+			hl.FzfLuaTitle = {
+				fg = c.orange,
+				bg = c.bg_dark,
+				reverse = true,
+			}
+			hl.FzfLuaPreviewTitle = {
+				fg = c.cyan,
+				bg = c.bg_dark,
+				reverse = true,
+			}
+			hl.FzfLuaSearch = {
+				fg = c.magenta,
+				bg = c.bg_dark,
+			}
+			hl.FzfLuaTabTitle = {
+				fg = c.magenta,
+				bg = c.bg_dark,
+				reverse = true,
 			}
 			hl.LspReferencesText = {
 				bg = c.bg_highlight,
