@@ -463,6 +463,77 @@ local function attach_keys(p)
 	end
 end
 
+---@param name string
+---@param path? string
+---@param ev? table
+---@return boolean
+local function run_build(name, path, ev)
+	local p = M.plugins[name]
+	if not p or not p.build then
+		return false
+	end
+	local build_path = path or p.path
+	local ok, err = pcall(function()
+		if type(p.build) == "function" then
+			p.build(ev or {
+				data = {
+					spec = { name = name },
+					path = build_path,
+					kind = "build",
+					active = p.packadded == true,
+				},
+			})
+		elseif type(p.build) == "string" then
+			if vim.startswith(p.build, ":") then
+				M.load(name, "build")
+				vim.cmd(p.build:sub(2))
+			else
+				local res = vim.system({ "sh", "-c", p.build }, { cwd = build_path }):wait()
+				if res.code ~= 0 then
+					error(res.stderr ~= "" and res.stderr or ("build exited with " .. res.code))
+				end
+			end
+		end
+	end)
+	if not ok then
+		vim.schedule(function()
+			vim.notify(("core.pack build failed for %s: %s"):format(name, err), vim.log.levels.WARN)
+		end)
+	end
+	return ok
+end
+
+--- Run `build` hook for one plugin (or all installed plugins with a `build` hook).
+---@param name? string
+---@return boolean
+function M.build(name)
+	if not name then
+		local all_ok = true
+		for _, n in ipairs(M.order) do
+			local p = M.plugins[n]
+			if p.installed and p.build then
+				all_ok = run_build(n, p.path) and all_ok
+			end
+		end
+		return all_ok
+	end
+
+	local p = M.plugins[name]
+	if not p then
+		vim.notify(("core.pack: unknown plugin '%s'"):format(name), vim.log.levels.WARN)
+		return false
+	end
+	if not p.installed then
+		vim.notify(("core.pack: plugin '%s' is not installed"):format(name), vim.log.levels.WARN)
+		return false
+	end
+	if not p.build then
+		vim.notify(("core.pack: plugin '%s' has no build hook"):format(name), vim.log.levels.INFO)
+		return false
+	end
+	return run_build(name, p.path)
+end
+
 local function register_build_hooks()
 	api.nvim_create_autocmd("PackChanged", {
 		group = build_group,
@@ -477,26 +548,7 @@ local function register_build_hooks()
 			end
 			p.path = ev.data.path
 			p.installed = true
-			local ok, err = pcall(function()
-				if type(p.build) == "function" then
-					p.build(ev)
-				elseif type(p.build) == "string" then
-					if vim.startswith(p.build, ":") then
-						M.load(name, "build")
-						vim.cmd(p.build:sub(2))
-					else
-						local res = vim.system({ "sh", "-c", p.build }, { cwd = ev.data.path }):wait()
-						if res.code ~= 0 then
-							error(res.stderr ~= "" and res.stderr or ("build exited with " .. res.code))
-						end
-					end
-				end
-			end)
-			if not ok then
-				vim.schedule(function()
-					vim.notify(("core.pack build failed for %s: %s"):format(name, err), vim.log.levels.WARN)
-				end)
-			end
+			run_build(name, ev.data.path, ev)
 		end,
 	})
 end
@@ -605,6 +657,29 @@ local function register_commands()
 			return vim.tbl_filter(function(n)
 				return vim.startswith(n, arg_lead)
 			end, M.order)
+		end,
+	})
+
+	api.nvim_create_user_command("PackBuild", function(args)
+		if #args.fargs == 0 then
+			M.build()
+			return
+		end
+		for _, name in ipairs(args.fargs) do
+			M.build(name)
+		end
+	end, {
+		nargs = "*",
+		desc = "Run build hook for plugin(s)",
+		complete = function(arg_lead)
+			local out = {}
+			for _, name in ipairs(M.order) do
+				local p = M.plugins[name]
+				if p.installed and p.build and vim.startswith(name, arg_lead) then
+					out[#out + 1] = name
+				end
+			end
+			return out
 		end,
 	})
 end
