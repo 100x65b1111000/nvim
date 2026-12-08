@@ -16,7 +16,6 @@ end
 M.config = function()
 	require("core.pack").packadd("nvim-highlight-colors")
 	local cmp = require("blink.cmp")
-	local luasnip = require("luasnip")
 	cmp.setup({
 		enabled = function()
 			local bt = vim.bo.buftype
@@ -29,6 +28,7 @@ M.config = function()
 			["<m-l>"] = {
 				"select_and_accept",
 				"snippet_forward",
+				"fallback",
 			},
 			["<m-CR>"] = {
 				function()
@@ -43,6 +43,7 @@ M.config = function()
 			["<m-h>"] = {
 				"cancel",
 				"snippet_backward",
+				"fallback",
 			},
 			["<m-b>"] = { "scroll_documentation_down", "fallback" },
 			["<m-f>"] = { "scroll_documentation_up", "fallback" },
@@ -55,20 +56,6 @@ M.config = function()
 		},
 		snippets = {
 			preset = "luasnip",
-			expand = function(snippet)
-				luasnip.lsp_expand(snippet, { indent = true })
-			end,
-			active = function(filter)
-				if filter and filter.direction then
-					return luasnip.expandable() or luasnip.locally_jumpable(filter.direction) or false
-				end
-				return luasnip.in_snippet() or false
-			end,
-			jump = function(direction)
-				if luasnip.jumpable(direction) then
-					luasnip.jump(direction)
-				end
-			end,
 		},
 		completion = {
 			keyword = {
