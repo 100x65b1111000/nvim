@@ -17,6 +17,7 @@ M.make_javascript_snippets = function(s, i, fmt)
 				{ i(1, "condition"), i(2, "// do this"), i(3, "// else this") }
 			)
 		),
+		s("else", fmt("else {{\n\t{}\n}}", i(1, "// else this"))),
 		s(
 			"for",
 			fmt(

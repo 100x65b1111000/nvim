@@ -12,6 +12,7 @@ M.make_fish_snippets = function(s, i, fmt)
 			fmt("if {}\n\t{}\nelse\n\t{}\nend", { i(1, "condition"), i(2, "## do this"), i(3, "## else this") })
 		),
 		s("elseif", fmt("else if {}\n\t{}", { i(1, "condition"), i(2, "## do this") })),
+		s("else", fmt("else\n\t{}", i(1, "## else this"))),
 		s("for", fmt("for {} in {}\n\t{}\nend", { i(1, "i"), i(2, "list"), i(3, "## do something") })),
 		s("while", fmt("while {}\n\t{}\nend", { i(1, "condition"), i(2, "## do something") })),
 		s("func", fmt("function {}\n\t{}\nend", { i(1, "name"), i(2, "## do something") })),

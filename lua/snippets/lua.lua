@@ -38,6 +38,7 @@ M.make_lua_snippets = function(s, i, fmt, f)
 			})
 		),
 		s("elseif", fmt("elseif {} then\n\t{}\n", { i(1, "condition"), i(2, "-- do something") })),
+		s("else", fmt("else\n\t{}\n", i(1, "-- do something"))),
 		s("function", fmt("function {}({})\n\t{}\nend\n", { i(1), i(2), i(3, "-- do something") })),
 		s("foriin", fmt("for {}, {} do\n\t{}\nend\n", { i(1, "i = 1"), i(2, "10, 1"), i(3, "-- do something") })),
 		s(

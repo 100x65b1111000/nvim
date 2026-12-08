@@ -16,6 +16,7 @@ M.make_rust_snippets = function(s, i, fmt)
 			"ifelse",
 			fmt("if {} {{\n\t{}\n}} else {{\n\t{}\n}}", { i(1, "condition"), i(2, "// do this"), i(3, "// else this") })
 		),
+		s("else", fmt("else {{\n\t{}\n}}", i(1, "// else this"))),
 		s("iflet", fmt("if let {} = {} {{\n\t{}\n}}", { i(1, "Some(val)"), i(2, "expr"), i(3, "// do this") })),
 		s("for", fmt("for {} in {} {{\n\t{}\n}}", { i(1, "i"), i(2, "iter"), i(3, "// do something") })),
 		s("while", fmt("while {} {{\n\t{}\n}}", { i(1, "condition"), i(2, "// do something") })),

@@ -33,6 +33,7 @@ M.make_c_snippets = function(s, i, fmt)
 			}, { delimiters = "<>" })
 		),
 		s("elseif", fmt("else if (<>) {\n\t<>;\n}", { i(1, "condition"), i(2, "// do this") }, { delimiters = "<>" })),
+		s("else", fmt("else {\n\t<>;\n}", { i(1, "// do this") }, { delimiters = "<>" })),
 		s("if", fmt("if (<>) {\n\t<>;\n}", { i(1, "condition"), i(2, "// do this") }, { delimiters = "<>" })),
 		s("while", fmt("while (<>) {\n\t<>\n}", { i(1, "expression"), i(2) }, { delimiters = "<>" })),
 		s("dowhile", fmt("do {\n\t<>\n} while (<>)", { i(1), i(2, "expression") }, { delimiters = "<>" })),

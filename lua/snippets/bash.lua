@@ -18,6 +18,7 @@ M.make_bash_snippets = function(s, i, fmt)
 		s("while", fmt("while [ {} ]; do\n\t{}\ndone", { i(1, "condition"), i(2, "## do something") })),
 		s("func", fmt("function {}() {{\n\t{}\n}}", { i(1, "name"), i(2, "## do something") })),
 		s("elif", fmt("elif [ {} ]; then\n\t{}", { i(1, "condition"), i(2, "## do this") })),
+		s("else", fmt("else\n\t{}", i(1, "## else this"))),
 		s(
 			"case",
 			fmt("case ${} in\n\t{})\n\t\t{}\n\t\t;;\n\t*)\n\t\t{}\n\t\t;;\nesac", {
