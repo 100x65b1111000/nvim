@@ -102,6 +102,7 @@ local function setup_mini_files()
 			-- Customize window-local settings
 			vim.wo[win_id].relativenumber = true
 			vim.wo[win_id].number = true
+			-- vim.wo[win_id].winhighlight = ""
 			local config = vim.api.nvim_win_get_config(win_id)
 			config.border, config.title_pos = "single", "center"
 			vim.api.nvim_win_set_config(win_id, config)

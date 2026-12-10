@@ -85,8 +85,8 @@ M.opts = {
 	fzf_colors = {
 		true,
 		["fg"] = { "fg", "NormalFloat" },
-		["bg"] = { "bg", "NormalFloat" },
-		["gutter"] = { "bg", "NormalFloat" },
+		["bg"] = { "bg", "FzfLuaNormal" },
+		["gutter"] = { "bg", "FzfLuaNormal" },
 		["fg+"] = { "fg", "NormalFloat" },
 		["bg+"] = { "bg", "CursorLine" },
 		["hl"] = { "fg", "Function" },

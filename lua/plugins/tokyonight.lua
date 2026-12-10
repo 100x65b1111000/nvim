@@ -1,6 +1,6 @@
 local M = { "folke/tokyonight.nvim" }
 
-M.priority = 1000
+M.colorscheme = "tokyonight*"
 
 M.config = function()
 	require("tokyonight").setup({
@@ -251,6 +251,9 @@ M.config = function()
 				bg = c.bg_dark,
 				fg = c.fg,
 			}
+			hl.MiniFilesNormal = {
+				bg = c.bg_float
+			}
 			hl.MiniFilesTitle = {
 				fg = c.blue,
 				bg = c.bg,
@@ -318,7 +321,7 @@ M.config = function()
 			}
 		end,
 	})
-	vim.cmd.colorscheme("tokyonight-night")
+	-- vim.cmd.colorscheme("tokyonight-night")
 end
 
 return M

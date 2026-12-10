@@ -119,6 +119,9 @@ M.generate_extmark_string = function(win, lnum)
 		return ""
 	end
 	local bufnr = api.nvim_win_get_buf(win)
+	if vim.bo[bufnr].buftype == "terminal" then
+		return ""
+	end
 	local all_extmarks_for_buffer = M.get_extmark_info(bufnr, lnum)
 	local extmarks_for_line = all_extmarks_for_buffer[lnum] or {}
 

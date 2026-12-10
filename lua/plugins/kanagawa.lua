@@ -1,5 +1,6 @@
 local M = { "rebelot/kanagawa.nvim" }
 
+M.priority = 1000
 M.colorscheme = "kanagawa*"
 
 M.config = function()
@@ -218,7 +219,7 @@ M.config = function()
 			}
 		end,
 	})
+	-- vim.cmd.colorscheme("kanagawa")
 end
 
 return M
--- vim.cmd [[ colorscheme kanagawa ]]

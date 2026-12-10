@@ -60,6 +60,18 @@ M.setup = function(opts)
 			end,
 		})
 
+		vim.api.nvim_create_autocmd("TermOpen", {
+			group = group,
+			callback = function()
+				local win = vim.api.nvim_get_current_win()
+				vim.wo[win].statuscolumn = ""
+				vim.wo[win].number = false
+				vim.wo[win].relativenumber = false
+				vim.wo[win].signcolumn = "no"
+				vim.wo[win].foldcolumn = "0"
+			end,
+		})
+
 		vim.o.statuscolumn = "%!v:lua.require('ui.statuscolumn.utils').set_statuscolumn()"
 	end
 end
